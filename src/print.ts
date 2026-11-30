@@ -66,8 +66,8 @@ export async function print(input: string, output: string, options: PrintOptions
   try {
     // The same file under any spelling, a symlink or a hard link: the removal below would delete the document before it is read.
     const out = fs.statSync(output, { throwIfNoEntry: false });
-    const doc = fs.statSync(input);
-    if (out && out.dev === doc.dev && out.ino === doc.ino) throw new ValidationError(`beltype print: the output is the document itself (${output}); name another file with -o.`);
+    const doc = fs.statSync(input, { throwIfNoEntry: false });
+    if (out && doc && out.dev === doc.dev && out.ino === doc.ino) throw new ValidationError(`beltype print: the output is the document itself (${output}); name another file with -o.`);
     // A run that refuses writes no file, so an earlier print at this path must not stand for it.
     fs.rmSync(output, { force: true });
     if (flags.beltype.check) await requireMupdf();
