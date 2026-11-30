@@ -150,6 +150,13 @@ test('the door refuses by name', async () => {
   const badValues = await printData(template, { values: { a: {} } });
   assert.equal(badValues.status, 400);
   assert.match(await badValues.text(), /"values" is an object of strings/);
+  // A cell is a string or a value-and-text pair; anything else is refused before the page, naming where it is.
+  for (const cell of [3.6, true, null, { a: 1 }, { value: 3.6 }, { value: '3,6', text: '3,6' }]) {
+    const rows = customers[0]!.rows.letture.map((r, i) => (i === 1 ? { ...r, f2: cell } : r));
+    const badCell = await printData(template, { ...customers[0], rows: { letture: rows }, created: CREATED });
+    assert.equal(badCell.status, 400, JSON.stringify(cell));
+    assert.match(await badCell.text(), /table "letture", row 2, column "f2"/);
+  }
   const badTable = await printData(template, { values: {}, rows: { nessuna: [] } });
   assert.equal(badTable.status, 422);
   assert.match(await badTable.text(), /the data names a table "nessuna", and the block has letture/);

@@ -10,7 +10,7 @@
   },
   "homepage": "https://codeberg.org/BelType/cli",
   "engines": {
-    "node": ">=22"
+    "node": ">=22.1"
   },
   "bin": {
     "beltype": "dist/src/cli.js"
@@ -34,8 +34,8 @@
     ]
   },
   "dependencies": {
-    "@beltype/caster": "0.2.13",
-    "@beltype/cicero": "0.1.16",
+    "@beltype/caster": "0.2.15",
+    "@beltype/cicero": "0.1.17",
     "@beltype/common": "0.1.2",
     "playwright-core": "1.63.0"
   },

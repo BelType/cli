@@ -34,6 +34,24 @@ test('a refused print leaves no file, not even the one an earlier run wrote', as
   assert.ok(!fs.existsSync(output), 'the old file is gone');
 });
 
+test('a print whose output is its own document refuses and leaves the document', async () => {
+  const { dir, input } = folder(page());
+  const html = fs.readFileSync(input, 'utf8');
+  fs.symlinkSync('doc.html', path.join(dir, 'alias.html'));
+  for (const output of [input, `${dir}/./doc.html`, path.join(dir, 'alias.html')]) {
+    await assert.rejects(print(input, output), { name: 'ValidationError', message: /output is the document itself/ }, output);
+    assert.equal(fs.readFileSync(input, 'utf8'), html, `the document stands after -o ${output}`);
+  }
+});
+
+test('a print of a document that is not there still takes the earlier print away', async () => {
+  const dir = fs.mkdtempSync(path.join(os.tmpdir(), 'beltype-small-'));
+  const output = path.join(dir, 'doc.pdf');
+  fs.writeFileSync(output, 'an earlier print');
+  await assert.rejects(print(path.join(dir, 'doc.html'), output), { code: 'ENOENT' });
+  assert.ok(!fs.existsSync(output), 'the old file is gone');
+});
+
 test('the print says the standard its file claims', () => {
   const { dir, input } = folder(page());
   const out = execFileSync('node', [MAIN, 'print', input, '-o', path.join(dir, 'doc.pdf')], { encoding: 'utf8' });

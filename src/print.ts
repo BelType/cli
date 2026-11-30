@@ -17,6 +17,7 @@ import { ciceroFlags } from '@beltype/cicero/flags';
 import type { CasterTrace, Measure } from './in-page.ts';
 import { cliFlags, tableOf, type Given } from './flags.ts';
 import { checkPages, requireMupdf, type CheckResult } from './check.ts';
+import { ValidationError } from '@beltype/common/errors';
 import { ARGS, VIEWPORT, documentAssets, servedHtml, routeCompanions, routeDocument, printOnPage, refusal, deferralLine, standardOf } from './run.ts';
 
 export { spliceHead } from './run.ts';
@@ -43,6 +44,7 @@ const round = (ms: number) => Math.round(ms * 10) / 10;
  * Print `input`, an HTML file, to `output`.
  *
  * @throws {BuildError} naming what the document asked for and could not be given, or the step that refused.
+ * @throws {ValidationError} when `output` is `input` itself, under any spelling or through a link.
  */
 export async function print(input: string, output: string, options: PrintOptions = {}): Promise<PrintResult> {
   const started = performance.now();
@@ -62,6 +64,10 @@ export async function print(input: string, output: string, options: PrintOptions
   let step = 'launch';
   let chromiumVersion = 'unknown';
   try {
+    // The same file under any spelling, a symlink or a hard link: the removal below would delete the document before it is read.
+    const out = fs.statSync(output, { throwIfNoEntry: false });
+    const doc = fs.statSync(input, { throwIfNoEntry: false });
+    if (out && doc && out.dev === doc.dev && out.ino === doc.ino) throw new ValidationError(`beltype print: the output is the document itself (${output}); name another file with -o.`);
     // A run that refuses writes no file, so an earlier print at this path must not stand for it.
     fs.rmSync(output, { force: true });
     if (flags.beltype.check) await requireMupdf();
