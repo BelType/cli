@@ -9,11 +9,11 @@ importers:
   .:
     dependencies:
       '@beltype/caster':
-        specifier: 0.2.13
-        version: 0.2.13
+        specifier: 0.2.15
+        version: 0.2.15
       '@beltype/cicero':
-        specifier: 0.1.16
-        version: 0.1.16
+        specifier: 0.1.17
+        version: 0.1.17
       '@beltype/common':
         specifier: 0.1.2
         version: 0.1.2
@@ -48,12 +48,12 @@ packages:
   '@acemir/cssom@0.9.32':
     resolution: {integrity: sha512-OijrAUu7rrJhSIoHNg6LMPS5e344nwUHA+1EFYYjrh64D+GmytUsfBQjci45TjT+rd5Spsp8B5xsZDT+TgyXXQ==}
 
-  '@beltype/caster@0.2.13':
-    resolution: {integrity: sha512-q9Ja3LkIBxE9v3hwWgWF0mM2cxnjzAWjkay1KYG4YewidwBlKeoOtAlETV+f9K6vDmecUheg+LlSZhuEpA062w==}
+  '@beltype/caster@0.2.15':
+    resolution: {integrity: sha512-H1uaHFI/RG+9necT1EGqV1dk9axkXow7bGQx5aBIeymVMLebBbxSuxLrt1TX/Ap/fEAuMt7nVB3CZdBTrX3uJA==}
     engines: {node: '>=22'}
 
-  '@beltype/cicero@0.1.16':
-    resolution: {integrity: sha512-Fs66LwxovJ4KzpvvV6WjE+K40CvK6aMw4TYbBvcq0e1ZpFuM2DUfBcwQ5p55P9gYIHE0ztZSVPB9eHg7V/kLog==}
+  '@beltype/cicero@0.1.17':
+    resolution: {integrity: sha512-HVXi2EjHWDCTSfLsi7D5n2VviyaH6BjKvjgpe57FbjlBB897diaGR857i+JT3N4y762WDQR+fdclJpzfmK7aWg==}
     engines: {node: '>=22'}
 
   '@beltype/common@0.1.2':
@@ -574,11 +574,11 @@ snapshots:
 
   '@acemir/cssom@0.9.32': {}
 
-  '@beltype/caster@0.2.13':
+  '@beltype/caster@0.2.15':
     dependencies:
       '@beltype/common': 0.1.2
 
-  '@beltype/cicero@0.1.16':
+  '@beltype/cicero@0.1.17':
     dependencies:
       '@beltype/common': 0.1.2
       css-tree: 3.2.1
