@@ -527,7 +527,7 @@ async function readBody(req: http.IncomingMessage, limit: number): Promise<Buffe
   return Buffer.concat(chunks);
 }
 
-/** One customer's JSON: `values` a flat object of strings, numbers and booleans, `rows` a table of arrays of flat objects, `created` an instant. @throws {ValidationError} */
+/** One customer's JSON: `values` a flat object of strings, numbers and booleans, `rows` a table of arrays of flat objects whose cells are each a string or a value-and-text pair, `created` an instant. @throws {ValidationError} */
 function mergeBody(body: Buffer): { data: MergeData; created: string | undefined } {
   let parsed: unknown;
   try {
@@ -540,6 +540,13 @@ function mergeBody(body: Buffer): { data: MergeData; created: string | undefined
   const { values = {}, rows = {}, created } = parsed;
   if (!isObject(values) || Object.values(values).some((v) => !['string', 'number', 'boolean'].includes(typeof v))) throw new ValidationError('beltype serve: "values" is an object of strings, numbers and booleans.');
   if (!isObject(rows) || Object.values(rows).some((table) => !Array.isArray(table) || table.some((row) => !isObject(row)))) throw new ValidationError('beltype serve: "rows" is an object of tables, each an array of objects.');
+  // A cell the tab cannot write would print blank, or fail inside the merge: refuse it here, naming where it is.
+  const isCell = (c: unknown) => typeof c === 'string' || (isObject(c) && ['number', 'boolean'].includes(typeof c['value']) && typeof c['text'] === 'string');
+  for (const [table, list] of Object.entries(rows as Record<string, Record<string, unknown>[]>)) {
+    for (const [i, row] of list.entries()) {
+      for (const [column, cell] of Object.entries(row)) if (!isCell(cell)) throw new ValidationError(`beltype serve: in table "${table}", row ${i + 1}, column "${column}": a cell is a string or { "value": <number or boolean>, "text": <string> }; got ${JSON.stringify(cell)}.`);
+    }
+  }
   if (created !== undefined && typeof created !== 'string') throw new ValidationError('beltype serve: "created" is an ISO 8601 instant.');
   return { data: { values, rows } as MergeData, created: created === undefined ? undefined : instant(created) };
 }
