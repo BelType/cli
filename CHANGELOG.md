@@ -6,6 +6,7 @@
 - **`beltype print x.html -o x.html` refuses, and the document stands.** The removal of an earlier print at the output path ran before the document was read, so an output that was the document itself deleted it and the run failed on the missing file. The print now refuses by name when the output is the document, under any spelling, through a symlink or a hard link (the two paths are compared as files, by device and inode). One test in `test/small-rows.test.ts`, red before: the document was gone and the run failed with `ENOENT`.
 - **A mail-merge cell that is neither a string nor a value-and-text pair answers 400, naming the table, the row and the column.** Measured before the fix on the bill: a bare number or an object answered 200 with the cell printed empty, and a boolean or `null` answered 422 from inside the merge. The README's contract was already this one. One case in `test/merge-data.test.ts`'s door test, red before (200 for a bare number).
 - **The README says what is true**: one print at a time in each worker, not in the server; the Caster whose report carries confessions is any since 0.2.4, not "the pinned 0.2.5"; and Node 22.1 is the floor, since the executable turns on Node's compile cache, which 22.1 added, so `engines` reads `>=22.1`.
+- **prosemirror-stores, bundled into the mail merge, is MIT.** The pin moves to its commit that adds the licence file and field (`6fa65d6`, no code change, the bundle byte for byte the same), and `assets/merge/NOTICE` names the licence.
 
 ## 0.1.17 — 2026-11-19
 

@@ -37,8 +37,8 @@ importers:
         specifier: 1.28.1
         version: 1.28.1
       prosemirror-stores:
-        specifier: git+https://codeberg.org/egildo/prosemirror-stores.git#3b281922616bf674c9338de73626b98b8f0a1d8d
-        version: git+https://codeberg.org/egildo/prosemirror-stores.git#3b281922616bf674c9338de73626b98b8f0a1d8d(prosemirror-history@1.5.1)(prosemirror-state@1.4.4)(prosemirror-transform@1.12.4)
+        specifier: git+https://codeberg.org/egildo/prosemirror-stores.git#6fa65d63b94627192ca17b8f020414123ee2513b
+        version: git+https://codeberg.org/egildo/prosemirror-stores.git#6fa65d63b94627192ca17b8f020414123ee2513b(prosemirror-history@1.5.1)(prosemirror-state@1.4.4)(prosemirror-transform@1.12.4)
       typescript:
         specifier: 7.0.2
         version: 7.0.2
@@ -529,8 +529,8 @@ packages:
   prosemirror-state@1.4.4:
     resolution: {integrity: sha512-6jiYHH2CIGbCfnxdHbXZ12gySFY/fz/ulZE333G6bPqIZ4F+TXo9ifiR86nAHpWnfoNjOb3o5ESi7J8Uz1jXHw==}
 
-  prosemirror-stores@git+https://codeberg.org/egildo/prosemirror-stores.git#3b281922616bf674c9338de73626b98b8f0a1d8d:
-    resolution: {commit: 3b281922616bf674c9338de73626b98b8f0a1d8d, repo: https://codeberg.org/egildo/prosemirror-stores.git, type: git}
+  prosemirror-stores@git+https://codeberg.org/egildo/prosemirror-stores.git#6fa65d63b94627192ca17b8f020414123ee2513b:
+    resolution: {commit: 6fa65d63b94627192ca17b8f020414123ee2513b, repo: https://codeberg.org/egildo/prosemirror-stores.git, type: git}
     version: 0.0.0
     peerDependencies:
       prosemirror-history: ^1.4.0
@@ -923,7 +923,7 @@ snapshots:
       prosemirror-transform: 1.12.4
       prosemirror-view: 1.42.9
 
-  prosemirror-stores@git+https://codeberg.org/egildo/prosemirror-stores.git#3b281922616bf674c9338de73626b98b8f0a1d8d(prosemirror-history@1.5.1)(prosemirror-state@1.4.4)(prosemirror-transform@1.12.4):
+  prosemirror-stores@git+https://codeberg.org/egildo/prosemirror-stores.git#6fa65d63b94627192ca17b8f020414123ee2513b(prosemirror-history@1.5.1)(prosemirror-state@1.4.4)(prosemirror-transform@1.12.4):
     dependencies:
       fontoxpath: 3.34.0
       prosemirror-history: 1.5.1

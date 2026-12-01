@@ -53,7 +53,7 @@
     "esbuild": "0.28.2",
     "linkedom": "0.18.14",
     "mupdf": "1.28.1",
-    "prosemirror-stores": "git+https://codeberg.org/egildo/prosemirror-stores.git#3b281922616bf674c9338de73626b98b8f0a1d8d",
+    "prosemirror-stores": "git+https://codeberg.org/egildo/prosemirror-stores.git#6fa65d63b94627192ca17b8f020414123ee2513b",
     "typescript": "7.0.2"
   },
   "bugs": {
