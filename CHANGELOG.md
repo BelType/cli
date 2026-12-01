@@ -1,6 +1,6 @@
 # Changelog
 
-## Unreleased
+## 0.1.18 — 2026-12-01
 
 - **Pinned to `@beltype/caster` 0.2.15 and `@beltype/cicero` 0.1.17.** From Caster 0.2.14: a running element that is itself an `<img>` (a header's logo under `position: running()`) prints, where it was missing from the file; the file ends on a line feed after `%%EOF`, so a signer's appended revision keeps PDF/A-4. From Caster 0.2.15: a PNG behind an address that names no type (`blob:`, `data:image/png`, no extension) prints, where it was refused for want of the PNG decoder. From Cicero 0.1.17: a table that writes its columns in a `<colgroup>` is cut between its rows, where the run refused it or moved it whole to the next page. The suite against the published Caster and Cicero: 70 of 70.
 - **`beltype print x.html -o x.html` refuses, and the document stands.** The removal of an earlier print at the output path ran before the document was read, so an output that was the document itself deleted it and the run failed on the missing file. The print now refuses by name when the output is the document, under any spelling, through a symlink or a hard link (the two paths are compared as files, by device and inode). One test in `test/small-rows.test.ts`, red before: the document was gone and the run failed with `ENOENT`.
