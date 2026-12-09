@@ -23,7 +23,8 @@
     "build": "tsc -p tsconfig.build.json",
     "check": "tsc -p tsconfig.json",
     "test": "node --test 'test/*.test.ts'",
-    "prepare": "npm run build"
+    "prepare": "npm run build",
+    "prerelease": "pnpm run build && pnpm run check && pnpm test && sh scripts/no-agpl.sh"
   },
   "pnpm": {
     "onlyBuiltDependencies": [
