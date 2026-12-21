@@ -1,6 +1,6 @@
 # Changelog
 
-## Unreleased
+## 0.1.19 — 2026-12-21
 
 - **Pinned to `@beltype/caster` 0.2.16 and `@beltype/common` 0.1.3.** From Caster 0.2.16: a long document prints, where a book of 714 pages and about 224 000 words overflowed the stack in the print step (codeberg.org/BelType/caster issue 24). Measured here on a generated document of 224 087 words: 0.1.18 refuses it with `Maximum call stack size exceeded`, and this release prints its 565 pages in 8.6 s as PDF/UA-2. Also from Caster 0.2.16: `<object type="application/pdf" data="…" data-print="append"><img alt="…"></object>`, on a page of its own at the end of the body, prints another PDF after the body with its pages, its structure tree and its fields (caster#23), under `--flag caster.writer=forme`; the default writer refuses it by name. Common moves with Caster, which now imports the generated-text marker from `@beltype/common/data-beltype`, and the page reaches common through this package's copy; Cicero 0.1.17 still depends on common 0.1.2, so the install holds both. The suite against the published Caster and Cicero: 71 of 71.
 
