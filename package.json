@@ -35,9 +35,9 @@
     ]
   },
   "dependencies": {
-    "@beltype/caster": "0.2.15",
+    "@beltype/caster": "0.2.16",
     "@beltype/cicero": "0.1.17",
-    "@beltype/common": "0.1.2",
+    "@beltype/common": "0.1.3",
     "playwright-core": "1.63.0"
   },
   "peerDependencies": {

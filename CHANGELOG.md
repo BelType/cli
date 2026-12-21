@@ -1,5 +1,9 @@
 # Changelog
 
+## Unreleased
+
+- **Pinned to `@beltype/caster` 0.2.16 and `@beltype/common` 0.1.3.** From Caster 0.2.16: a long document prints, where a book of 714 pages and about 224 000 words overflowed the stack in the print step (codeberg.org/BelType/caster issue 24). Measured here on a generated document of 224 087 words: 0.1.18 refuses it with `Maximum call stack size exceeded`, and this release prints its 565 pages in 8.6 s as PDF/UA-2. Also from Caster 0.2.16: `<object type="application/pdf" data="…" data-print="append"><img alt="…"></object>`, on a page of its own at the end of the body, prints another PDF after the body with its pages, its structure tree and its fields (caster#23), under `--flag caster.writer=forme`; the default writer refuses it by name. Common moves with Caster, which now imports the generated-text marker from `@beltype/common/data-beltype`, and the page reaches common through this package's copy; Cicero 0.1.17 still depends on common 0.1.2, so the install holds both. The suite against the published Caster and Cicero: 71 of 71.
+
 ## 0.1.18 — 2026-12-01
 
 - **Pinned to `@beltype/caster` 0.2.15 and `@beltype/cicero` 0.1.17.** From Caster 0.2.14: a running element that is itself an `<img>` (a header's logo under `position: running()`) prints, where it was missing from the file; the file ends on a line feed after `%%EOF`, so a signer's appended revision keeps PDF/A-4. From Caster 0.2.15: a PNG behind an address that names no type (`blob:`, `data:image/png`, no extension) prints, where it was refused for want of the PNG decoder. From Cicero 0.1.17: a table that writes its columns in a `<colgroup>` is cut between its rows, where the run refused it or moved it whole to the next page. The suite against the published Caster and Cicero: 70 of 70.
