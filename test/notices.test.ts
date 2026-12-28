@@ -1,4 +1,4 @@
-// What Cicero could not honour is said once, under each printer, and a running foot that shows an author's counter shows each page's own value. The style sheets are rewritten before Caster prepares the document (specs/001-reports-and-train, requirements 1 and 2). A case marked `next Cicero` needs the Cicero after 0.1.17: it runs, and is red until the pin moves.
+// What Cicero could not honour is said once, under each printer, and a running foot that shows an author's counter shows each page's own value. The style sheets are rewritten before Caster prepares the document (specs/001-reports-and-train, requirements 1 and 2).
 
 import { test } from 'node:test';
 import assert from 'node:assert/strict';
@@ -35,7 +35,7 @@ async function run(t: { mock: { method: typeof import('node:test').mock.method; 
 }
 
 for (const printer of ['caster', 'chromium']) {
-  test(`${printer}: each sentence of what Cicero does not honour is printed once, and the result counts them`, { todo: 'next Cicero' }, async (t) => {
+  test(`${printer}: each sentence of what Cicero does not honour is printed once, and the result counts them`, async (t) => {
     const { result, lines } = await run(t, page('@page { bleed: 3mm; } .toc a::after { content: leader(".") target-counter(attr(href), page); }', '<p class="toc"><a href="#one">One</a></p><h1 id="one">One</h1><p>Words.</p>'), printer);
     const notices = lines.filter((line) => line.startsWith('notice: '));
     for (const name of ['bleed', 'leader']) assert.equal(notices.filter((line) => line.includes(name)).length, 1, `${name}: ${JSON.stringify(lines)}`);
@@ -43,7 +43,7 @@ for (const printer of ['caster', 'chromium']) {
     assert.equal(result.notices, notices.length);
   });
 
-  test(`${printer}: a running foot that shows only an author's counter shows each page's own value`, { todo: 'next Cicero' }, async (t) => {
+  test(`${printer}: a running foot that shows only an author's counter shows each page's own value`, async (t) => {
     const css = 'body { counter-reset: al; } h1 { counter-increment: al; break-before: page; } .foot { position: running(foot); } .foot::after { content: "Annex " counter(al); } @page { @bottom-center { content: element(foot); } }';
     const { pages } = await run(t, page(css, '<div class="foot"></div><h1>First</h1><p>Words.</p><h1>Second</h1><p>Words.</p><h1>Third</h1><p>Words.</p>'), printer);
     // A margin reads the counter as it stands where the page starts, before the page's own heading raises it.

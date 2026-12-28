@@ -131,7 +131,7 @@ test('a flag of Caster\'s under Chromium\'s printer is a 400', async () => {
   assert.match(await res.text(), /caster\.standard/);
 });
 
-test('a misspelled flag of Cicero\'s is a 400', { todo: 'next Cicero' }, async () => {
+test('a misspelled flag of Cicero\'s is a 400', async () => {
   assert.equal((await fetch(`${server.url}/print`, { method: 'POST', body: paperForm({ 'cicero.nope': '1' }) })).status, 400);
 });
 
@@ -144,7 +144,7 @@ test('under Chromium\'s printer the headers for what was not counted are left ou
 });
 
 for (const printer of ['caster', 'chromium']) {
-  test(`${printer}: what Cicero does not honour is logged and counted in a header`, { todo: 'next Cicero' }, async () => {
+  test(`${printer}: what Cicero does not honour is logged and counted in a header`, async () => {
     const form = paperForm({ 'beltype.printer': printer });
     const html = fs.readFileSync(SAMPLE, 'utf8').replace(/<\/head>/i, '<style>@page { bleed: 3mm; }</style></head>');
     form.set('index.html', new Blob([html]), 'index.html');

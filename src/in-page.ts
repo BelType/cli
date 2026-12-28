@@ -22,7 +22,7 @@ export type Measure = { name: string; ms: number; detail: unknown };
  * @remarks
  * The style sheets are rewritten first, by the same call `run()` makes later: only then does the cascade hold the counters, strings and running elements in the form Caster's `prepare()` reads, and a running foot that shows an author's counter shows each page's own (specs/001-reports-and-train). The rewrite makes the browser ask for the faces again, and a marker measured on the fallback face is a pixel too small, so the faces are awaited before `prepare()`. A resumed run finds the sheets already rewritten and skips the call.
  *
- * `notices` is what Cicero could not honour, each sentence once: the first call's, which alone sees what it replaced, and the run's. `sheetNotices` is the first call's part, which holds for every later run on the same sheets.
+ * `notices` is what Cicero could not honour, each sentence once: the first call's, which alone sees what it replaced, the run's, and the words the count could not be sure of. A word it is sure the pages lost, cut or repeated refuses the print (specs/001-reports-and-train, 11a). `sheetNotices` is the first call's part, which holds for every later run on the same sheets.
  *
  * @param run - `cicero` is the resolved Cicero flags, handed to `run()`; `measures` asks for Cicero's own timings, read after the cut; `resumeAt` is the address of the first box a mail merge replaced, which makes the cut a resumed run.
  */
@@ -35,7 +35,7 @@ export async function cutInPage(run: { cicero: Record<string, unknown>; measures
     if (!run.resumeAt) {
       // @ts-expect-error a URL the page resolves, not a module the checker can find.
       const sheets = await import('/_beltype/cicero/seam/rewrite-document.js');
-      sheetNotices = (await sheets.rewriteDocumentSheets(document)).notices ?? [];
+      sheetNotices = (await sheets.rewriteDocumentSheets(document)).notices;
       document.documentElement.getBoundingClientRect(); // a layout asks for the faces the rewritten sheets name
       await document.fonts.ready;
     }
@@ -45,9 +45,11 @@ export async function cutInPage(run: { cicero: Record<string, unknown>; measures
     await caster.prepare(document).ready;
     at = 'paginate';
     const answer = await cicero.run(run.resumeAt ? { ...run.cicero, resumeAt: run.resumeAt } : run.cicero);
-    await cicero.settled(); // not `run()`'s answer: a face the presented pages ask for arrives after it and cuts the document again (Cicero's SPEC XII.5)
+    // Not `run()`'s answer: a face the presented pages ask for arrives after it and cuts the document again (Cicero's SPEC XII.5). `words()` waits for that rest, then counts the words of the pages.
+    const { faults, doubts } = await cicero.words();
+    if (faults.length) return { refused: faults.join('\n'), at };
     const measures = run.measures ? performance.getEntriesByType('measure').filter((m) => m.name.startsWith('cicero:')).map((m) => ({ name: m.name, ms: Math.round(m.duration * 100) / 100, detail: (m as PerformanceMeasure).detail ?? null })) : [];
-    const notices = [...new Set<string>([...sheetNotices, ...(answer.notices ?? [])])];
+    const notices = [...new Set<string>([...sheetNotices, ...answer.notices, ...doubts])];
     return { pages: answer.pages, measures, notices, sheetNotices };
   } catch (error) {
     return { refused: String((error as Error | undefined)?.message ?? error), at };

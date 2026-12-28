@@ -256,8 +256,8 @@ test('the pages of an appended document are left out: the body is compared, its 
   assert.throws(() => gate(short, true), /check fails: the screen has 3 pages and the print 2/);
 });
 
-for (const [size, todo] of [['width="200" height="280"', undefined], ['', 'next Cicero']] as const) {
-  test(`--check passes a print with an appended form, the object ${size ? 'given a size' : 'with no size'}`, { ...(todo ? { todo } : {}) }, async () => {
+for (const size of ['width="200" height="280"', '']) {
+  test(`--check passes a print with an appended form, the object ${size ? 'given a size' : 'with no size'}`, async () => {
     const dir = fs.mkdtempSync(path.join(os.tmpdir(), 'beltype-appended-'));
     fs.cpSync(path.join(path.dirname(SAMPLE), 'fonts'), path.join(dir, 'fonts'), { recursive: true });
     const form = new mupdf.PDFDocument();
