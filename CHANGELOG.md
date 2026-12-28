@@ -1,5 +1,17 @@
 # Changelog
 
+## Unreleased
+
+- **What Cicero could not honour is said, under both printers.** Each sentence of the run's `notices` is one line, `notice: …`; the server logs it and counts them in a new header, `X-Beltype-Notices`, for every customer of a mail merge too. The sentences come from the Cicero after 0.1.17, and until the pin moves there are none.
+- **A running foot that shows only an author's counter shows each page's own value.** `content: "Annex " counter(al)` printed `Annex 0` on every page. The style sheets are now rewritten before Caster prepares the document, and the faces awaited in between. The other half is Caster's, after 0.2.16. It costs about 1 ms of a bill's cut (medians of 30 on the bill specimen, 2026-12-28: 10.7 and 11.7 ms), and the whole print takes as long as before.
+- **`--check` leaves out the pages of an appended document**, whose preview on the screen is another picture. A sound print of two pages and a form failed on the form's page. The body is compared, its number of pages included, and a line says how many pages were not.
+- **`--check` fails a page of another size.** A page 495 pt wide passed against an A4 screen, because only the common area was compared. Each side may differ by one pixel, which is how a fractional height rounds. Only a page grown alike on its four sides, as a bleed and print marks grow it, is cut to its trim first.
+- **A run takes away the report of the print it takes away.** After a refused run the PDF was gone and `check.json` still said that every page passed. A folder of that name with no `check.json` in it is left alone.
+- **What was not counted is not reported as zero.** Under `--printer chromium` the closing line gives no word count, and the server leaves out `X-Beltype-Words`, `X-Beltype-Warnings` and `X-Beltype-Deferred`, which read 0.
+- **A `caster.*` flag with `--printer chromium` is refused by name**, 400 from the server. It was accepted and changed nothing.
+- **`node scripts/trial.ts` tries the next versions of the family together** before any is published, in scratch clones, and refuses two versions of any `@beltype` package. `sh scripts/trial-test.sh` is its test. `prerelease` begins with `pnpm install --frozen-lockfile`, so a lockfile that disagrees with `package.json` stops a release before the tag.
+- Development pin: `@beltype/specimens` 0.1.2, which asks for common 0.1.3.
+
 ## 0.1.19 — 2026-12-21
 
 - **Pinned to `@beltype/caster` 0.2.16 and `@beltype/common` 0.1.3.** From Caster 0.2.16: a long document prints, where a book of 714 pages and about 224 000 words overflowed the stack in the print step (codeberg.org/BelType/caster issue 24). Measured here on a generated document of 224 087 words: 0.1.18 refuses it with `Maximum call stack size exceeded`, and this release prints its 565 pages in 8.6 s as PDF/UA-2. Also from Caster 0.2.16: `<object type="application/pdf" data="…" data-print="append"><img alt="…"></object>`, on a page of its own at the end of the body, prints another PDF after the body with its pages, its structure tree and its fields (caster#23), under `--flag caster.writer=forme`; the default writer refuses it by name. Common moves with Caster, which now imports the generated-text marker from `@beltype/common/data-beltype`, and the page reaches common through this package's copy; Cicero 0.1.17 still depends on common 0.1.2, so the install holds both. The suite against the published Caster and Cicero: 71 of 71.

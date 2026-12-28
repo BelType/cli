@@ -220,3 +220,14 @@ test('a page number read in a box no customer changes is the customer\'s own on 
     }
   }
 });
+
+test('on the kept road every customer is told what Cicero does not honour, as the first was', { todo: 'next Cicero' }, async () => {
+  const made = await fetch(`${server.url}/templates`, { method: 'POST', body: small('<p class="toc"><a href="#end">The end</a></p><p itemprop="nome"></p><h2 id="end">End</h2>', '<style>@page { bleed: 3mm; } .toc a::after { content: leader(".") "x" }</style>') });
+  const { template } = (await made.json()) as { template: string };
+  const from = log.length;
+  const counts: (string | null)[] = [];
+  for (const nome of ['Uno', 'Due', 'Tre']) counts.push((await printData(template, { values: { nome }, rows: {} })).headers.get('x-beltype-notices'));
+  assert.deepEqual(log.slice(from).filter((line) => / road /.test(line)).map((line) => /road (merge \w+)/.exec(line)?.[1]), ['merge seated', 'merge kept', 'merge kept']);
+  assert.ok(Number(counts[0]) >= 2, `the first customer has ${counts[0]}`);
+  assert.deepEqual(counts, [counts[0], counts[0], counts[0]]);
+});

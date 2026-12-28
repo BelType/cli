@@ -39,7 +39,7 @@ export function tableOf<K extends Owner>(owner: K): ReturnType<(typeof LOADERS)[
 /** The values asked for on the command line, by owner and flag name. */
 export type Given = Record<Owner, Record<string, unknown>>;
 
-/** Read `owner.name=value` strings (the repeated `--flag`) against the tables, loading only the tables they name. @throws {ValidationError} on a malformed string or an unknown owner; {FlagError} on an unknown name or a bad value. */
+/** Read `owner.name=value` strings (the repeated `--flag`) against the tables, loading only the tables they name. @throws {ValidationError} on a malformed string, an unknown owner, or a flag of Caster's where Chromium prints; {FlagError} on an unknown name or a bad value. */
 export async function parseFlagArgs(args: readonly string[]): Promise<Given> {
   const given: Given = { caster: {}, cicero: {}, beltype: {} };
   for (const arg of args) {
@@ -49,6 +49,8 @@ export async function parseFlagArgs(args: readonly string[]): Promise<Given> {
     if (!Object.hasOwn(LOADERS, owner)) throw new ValidationError(`beltype: no flag owner '${owner}'. The owners are ${OWNERS.join(', ')}.`);
     given[owner as Owner][name] = (await tableOf(owner as Owner)).parse(name, raw);
   }
+  const unused = Object.keys(given.caster).map((name) => `caster.${name}`);
+  if (given.beltype['printer'] === 'chromium' && unused.length) throw new ValidationError(`beltype: ${unused.join(', ')} would change nothing under --printer chromium, where Caster does not print. Leave ${unused.length > 1 ? 'them' : 'it'} out, or print with Caster.`);
   return given;
 }
 

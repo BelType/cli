@@ -5,7 +5,7 @@ import assert from 'node:assert/strict';
 import fs from 'node:fs';
 import os from 'node:os';
 import path from 'node:path';
-import { execFileSync } from 'node:child_process';
+import { execFileSync, spawnSync } from 'node:child_process';
 import { specimen } from '@beltype/specimens';
 import { print } from '../src/print.ts';
 
@@ -32,6 +32,34 @@ test('a refused print leaves no file, not even the one an earlier run wrote', as
   fs.writeFileSync(output, 'an earlier print');
   await assert.rejects(print(input, output), /absent\.css/);
   assert.ok(!fs.existsSync(output), 'the old file is gone');
+});
+
+test('a refused run takes away the report of the print it takes away, and no folder that is not one', async () => {
+  const { dir, input } = folder(page());
+  const output = path.join(dir, 'doc.pdf');
+  const report = path.join(dir, 'doc.check');
+  await print(input, output, { given: { beltype: { check: true } } });
+  assert.ok(fs.existsSync(path.join(report, 'check.json')));
+  fs.writeFileSync(input, page('', '<p>Words.</p><img src="absent.png" alt="">'));
+  await assert.rejects(print(input, output), /absent\.png/);
+  assert.ok(!fs.existsSync(output) && !fs.existsSync(report), 'the print and its report are gone');
+  fs.mkdirSync(report);
+  fs.writeFileSync(path.join(report, 'mine.txt'), 'not a report');
+  await assert.rejects(print(input, output), /absent\.png/);
+  assert.equal(fs.readFileSync(path.join(report, 'mine.txt'), 'utf8'), 'not a report');
+});
+
+test('under --printer chromium the closing line gives no word count', () => {
+  const { dir, input } = folder(page());
+  const out = execFileSync('node', [MAIN, 'print', input, '-o', path.join(dir, 'doc.pdf'), '--printer', 'chromium'], { encoding: 'utf8' });
+  assert.match(out, /doc\.pdf: 1 pages, [\d.]+ s\n$/);
+});
+
+test('--printer chromium refuses a flag of Caster\'s, which it would not use', () => {
+  const { dir, input } = folder(page());
+  const run = spawnSync('node', [MAIN, 'print', input, '-o', path.join(dir, 'doc.pdf'), '--printer', 'chromium', '--flag', 'caster.standard=a-4'], { encoding: 'utf8' });
+  assert.equal(run.status, 1);
+  assert.match(run.stderr, /^beltype: caster\.standard .*--printer chromium/);
 });
 
 test('a print whose output is its own document refuses and leaves the document', async () => {
