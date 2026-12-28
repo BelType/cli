@@ -64,6 +64,14 @@ Each test is written first and seen red.
 - [ ] The essay's battery with that Cicero and that Caster. Every page that moves is looked at and named.
 - [ ] Whatever fails here is a repair still owed, in the repository it belongs to. This group is run again after it.
 
+**A first run on the branches, 28 December 2026** (Cicero 869642d, Caster 9cb21db with forme b1914b1, the command line's branch `repairs/with-the-next-cicero`). The lines above stay open: they ask for the main branches, and are run again there.
+
+- The command line's suite: 100 tests, 99 pass. The one that failed, *a print over the time limit is a 504*, failed on a loaded machine and passes alone, three times of three.
+- Caster's identity check through this command line: 19 documents of 20 the same. `cast-divided-row` moves: the table's header no longer stands alone at the foot of page 1. It is not recorded again yet.
+- The documents of this round, 60 of them, under both writers and Chromium's printer: the 19 that lose a word are refused with the same sentence under all three. The other 41 print, except one with a closed `<details>`, which Caster refuses in the published version too.
+- Found, and not repaired: under Caster `text-overflow: ellipsis` cuts the line and prints no "…", and nothing says so. The published version does the same.
+- The reference tests, 277: from 70 passes to 75 under Caster, from 88 to 91 under Chromium's printer. One that passed is now refused, `css-break/underflow-from-next-page-print.html`: its word is on no page, which the published version did not say. One that printed wrong is now refused, `css-break/table/table-fragmentation-003c-print.html`.
+
 ## F. The train *(in this order, after E)*
 
 - [ ] Versions, headings and pins committed on main in cicero, caster, cli and prosemirror-beltype, and not pushed: a lockfile there is still the old one. In the command line, the commit that moves the pin also makes `cutInPage` ask `words()` (task 23 of Cicero's spec 005). Before that commit the pinned Cicero has no such question. The command line's README names the new versions. forme is tagged `v0.2.0` at the commit group E tested, then bundled into Caster from the tag. Proof: `vendor/README.md` says tag `v0.2.0`, and `forme_bg.wasm` is the same bytes as in group E. Only the first line of `forme.js` differs. The `todo: 'next Cicero'` marks go from Caster and the command line in the commits that move the pins, so from here those cases must pass.
