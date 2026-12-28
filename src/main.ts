@@ -78,13 +78,12 @@ async function main(argv: string[]): Promise<number> {
     console.error(verb !== 'print' ? `beltype: no verb '${verb}'\n${USAGE}` : USAGE);
     return 1;
   }
-  const given = await parseFlagArgs(values.flag ?? []);
-  if (values.printer !== undefined) given.beltype['printer'] = cliFlags.parse('printer', values.printer);
+  const given = await parseFlagArgs([...(values.flag ?? []), ...(values.printer !== undefined ? [`beltype.printer=${values.printer}`] : [])]);
   if (values.check !== undefined) given.beltype['check'] = cliFlags.parse('check', values.check);
   const output = values.output ?? input.replace(/\.html?$/i, '') + '.pdf';
   const created = createdFromEnv();
   const result = await print(input, output, { given, sandbox: !values['no-sandbox'], ...(values.trace !== undefined ? { trace: values.trace } : {}), ...(created ? { created } : {}) });
-  console.log(`${result.output}: ${result.pages} pages, ${result.words} words, ${(result.ms / 1000).toFixed(1)} s${result.standard ? `, ${result.standard}` : ''}`);
+  console.log(`${result.output}: ${result.pages} pages, ${result.words === null ? '' : `${result.words} words, `}${(result.ms / 1000).toFixed(1)} s${result.standard ? `, ${result.standard}` : ''}`);
   if (result.check) {
     for (const line of checkLines(result.check)) console.log(line);
     gate(result.check, given.beltype['check'] as true | 'report');

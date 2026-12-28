@@ -18,11 +18,12 @@ import type { CasterTrace, Measure } from './in-page.ts';
 import { cliFlags, tableOf, type Given } from './flags.ts';
 import { checkPages, requireMupdf, type CheckResult } from './check.ts';
 import { ValidationError } from '@beltype/common/errors';
-import { ARGS, VIEWPORT, documentAssets, servedHtml, routeCompanions, routeDocument, printOnPage, refusal, deferralLine, standardOf } from './run.ts';
+import { ARGS, VIEWPORT, documentAssets, servedHtml, routeCompanions, routeDocument, printOnPage, refusal, deferralLine, noticeLine, standardOf } from './run.ts';
 
 export { spliceHead } from './run.ts';
 
-export type PrintResult = { output: string; pages: number; words: number; deferred: number; ms: number; standard: string | null; check?: CheckResult };
+/** `words` and `deferred` are null under `--printer chromium`, where nothing counted them; `notices` is how many things Cicero could not honour. */
+export type PrintResult = { output: string; pages: number; words: number | null; notices: number; deferred: number | null; ms: number; standard: string | null; check?: CheckResult };
 
 /** What a run asks for beyond the document: the values given per owner (anything not given is its default), and where to write the trace. `sandbox` false launches Chromium without its sandbox, for a container that runs as root. */
 export type PrintOptions = { given?: Partial<Given>; trace?: string; created?: string; sandbox?: boolean };
@@ -48,6 +49,7 @@ const round = (ms: number) => Math.round(ms * 10) / 10;
  */
 export async function print(input: string, output: string, options: PrintOptions = {}): Promise<PrintResult> {
   const started = performance.now();
+  const report = path.resolve(output).replace(/\.pdf$/i, '') + '.check';
   // Caster's own defaults are resolved in the page by `caster.print`, so the given values are all the page is handed; its table is loaded for the trace alone, at the end.
   const flags = {
     caster: options.given?.caster ?? {},
@@ -70,6 +72,8 @@ export async function print(input: string, output: string, options: PrintOptions
     if (out && doc && out.dev === doc.dev && out.ino === doc.ino) throw new ValidationError(`beltype print: the output is the document itself (${output}); name another file with -o.`);
     // A run that refuses writes no file, so an earlier print at this path must not stand for it.
     fs.rmSync(output, { force: true });
+    // Nor must that print's report, which the check would write again; a folder of the name that holds no report is not ours.
+    if (fs.existsSync(path.join(report, 'check.json'))) fs.rmSync(report, { recursive: true, force: true });
     if (flags.beltype.check) await requireMupdf();
     const html = fs.readFileSync(input, 'utf8');
     const root = path.dirname(path.resolve(input));
@@ -94,6 +98,7 @@ export async function print(input: string, output: string, options: PrintOptions
         ...(options.created !== undefined ? { created: options.created } : {}),
         progress: { step: (name) => { step = name; }, lap, cicero: (measures) => { trace.cicero = measures; } }
       });
+      for (const sentence of printed.notices) console.warn(noticeLine(sentence));
       if (printed.printMs !== undefined) {
         trace.process['print'] = round(printed.printMs);
         trace.process['transfer'] = round(performance.now() - mark - printed.printMs);
@@ -114,10 +119,10 @@ export async function print(input: string, output: string, options: PrintOptions
       let check: CheckResult | undefined;
       if (flags.beltype.check) {
         step = 'check';
-        check = await checkPages(screens, bytes, path.resolve(output).replace(/\.pdf$/i, '') + '.check', flags.beltype.printer, confessions);
+        check = await checkPages(screens, bytes, report, flags.beltype.printer, confessions, printed.appended);
         lap('check');
       }
-      return { output, pages, words, deferred: printed.deferred.length, standard: standardOf(conformance, printed.archival, printed.version), ms: performance.now() - started, ...(check ? { check } : {}) };
+      return { output, pages, words, notices: printed.notices.length, deferred: words === null ? null : printed.deferred.length, standard: standardOf(conformance, printed.archival, printed.version), ms: performance.now() - started, ...(check ? { check } : {}) };
     } finally {
       await browser.close();
     }

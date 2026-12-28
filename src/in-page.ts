@@ -19,21 +19,36 @@ export type Measure = { name: string; ms: number; detail: unknown };
 /**
  * Caster's `prepare()` makes markers real elements before the cut, and its `ready` loads the faces the document's SVG images set text in, which the document itself never asks for (codeberg.org/BelType/caster issue 11); then Cicero's client paginates the whole document. A face that arrived after the cut would make Cicero cut again under the printer.
  *
+ * @remarks
+ * The style sheets are rewritten first, by the same call `run()` makes later: only then does the cascade hold the counters, strings and running elements in the form Caster's `prepare()` reads, and a running foot that shows an author's counter shows each page's own (specs/001-reports-and-train). The rewrite makes the browser ask for the faces again, and a marker measured on the fallback face is a pixel too small, so the faces are awaited before `prepare()`. A resumed run finds the sheets already rewritten and skips the call.
+ *
+ * `notices` is what Cicero could not honour, each sentence once: the first call's, which alone sees what it replaced, and the run's. `sheetNotices` is the first call's part, which holds for every later run on the same sheets.
+ *
  * @param run - `cicero` is the resolved Cicero flags, handed to `run()`; `measures` asks for Cicero's own timings, read after the cut; `resumeAt` is the address of the first box a mail merge replaced, which makes the cut a resumed run.
  */
-export async function cutInPage(run: { cicero: Record<string, unknown>; measures: boolean; resumeAt?: unknown }): Promise<{ pages: number; measures: Measure[] } | Refusal> {
-  let at = 'prepare';
+export async function cutInPage(run: { cicero: Record<string, unknown>; measures: boolean; resumeAt?: unknown }): Promise<{ pages: number; measures: Measure[]; notices: string[]; sheetNotices: string[] } | Refusal> {
+  let at = 'paginate';
   try {
+    const cicero = (window as any).__beltypeCicero;
+    if (!cicero?.run) return { refused: 'the document loaded no Cicero client, so there is nothing to paginate with', at };
+    let sheetNotices: string[] = [];
+    if (!run.resumeAt) {
+      // @ts-expect-error a URL the page resolves, not a module the checker can find.
+      const sheets = await import('/_beltype/cicero/seam/rewrite-document.js');
+      sheetNotices = (await sheets.rewriteDocumentSheets(document)).notices ?? [];
+      document.documentElement.getBoundingClientRect(); // a layout asks for the faces the rewritten sheets name
+      await document.fonts.ready;
+    }
+    at = 'prepare';
     // @ts-expect-error a URL the page resolves, not a module the checker can find. A literal on purpose: a computed `import()` is wrapped by `rewriteRelativeImportExtensions` in a helper the page does not have.
     const caster = await import('/_beltype/caster/src/index.js');
     await caster.prepare(document).ready;
     at = 'paginate';
-    const cicero = (window as any).__beltypeCicero;
-    if (!cicero?.run) return { refused: 'the document loaded no Cicero client, so there is nothing to paginate with', at };
     const answer = await cicero.run(run.resumeAt ? { ...run.cicero, resumeAt: run.resumeAt } : run.cicero);
     await cicero.settled(); // not `run()`'s answer: a face the presented pages ask for arrives after it and cuts the document again (Cicero's SPEC XII.5)
     const measures = run.measures ? performance.getEntriesByType('measure').filter((m) => m.name.startsWith('cicero:')).map((m) => ({ name: m.name, ms: Math.round(m.duration * 100) / 100, detail: (m as PerformanceMeasure).detail ?? null })) : [];
-    return { pages: answer.pages, measures };
+    const notices = [...new Set<string>([...sheetNotices, ...(answer.notices ?? [])])];
+    return { pages: answer.pages, measures, notices, sheetNotices };
   } catch (error) {
     return { refused: String((error as Error | undefined)?.message ?? error), at };
   }
@@ -84,9 +99,9 @@ export type CasterTrace = { ms: Record<string, number>; timing: unknown; fonts: 
 /**
  * Caster prints the presented pages; the bytes cross back as base64, the one form `evaluate` carries intact.
  *
- * @param run - `options` is the resolved Caster flags; `created` is the instant the file says it was made, absent for the wall clock; `sharedWriter` has forme write through a `SharedWorker` the page opens (Caster's `formeSharedWorkerUrl()`), so a host that keeps the page's browser alive keeps the writer warm; `keepBlobs` asks that worker to keep the font programs and pictures it has checked between prints and has the page send only what it lacks (Caster's `formeKeepsBlobs`), ignored without `sharedWriter`. `printMs` in the answer is Caster's own time in the page, before the bytes are encoded; `parts` splits the page's whole time into `ready` (Caster's module and the writer's port), `settled` (the wait for Cicero's `settled()`), `caster` (`print()` itself) and `encode` (the bytes to base64), with `page` the whole, so a host can tell the crossing from what the page did; `confessions` is the report's, empty from a Caster that keeps none.
+ * @param run - `options` is the resolved Caster flags; `created` is the instant the file says it was made, absent for the wall clock; `sharedWriter` has forme write through a `SharedWorker` the page opens (Caster's `formeSharedWorkerUrl()`), so a host that keeps the page's browser alive keeps the writer warm; `keepBlobs` asks that worker to keep the font programs and pictures it has checked between prints and has the page send only what it lacks (Caster's `formeKeepsBlobs`), ignored without `sharedWriter`. `printMs` in the answer is Caster's own time in the page, before the bytes are encoded; `parts` splits the page's whole time into `ready` (Caster's module and the writer's port), `settled` (the wait for Cicero's `settled()`), `caster` (`print()` itself) and `encode` (the bytes to base64), with `page` the whole, so a host can tell the crossing from what the page did; `confessions` is the report's, empty from a Caster that keeps none; `appended` is how many pages at the end of the file are an appended document's own.
  */
-export async function printInPage(run: { options: Record<string, unknown>; created?: string; sharedWriter?: boolean; keepBlobs?: boolean }): Promise<{ base64: string; pages: number; words: number; warnings: unknown[]; deferred: Deferral[]; conformance: Conformance; archival: Archival | null; version: '1.7' | null; printMs: number; parts: InPageParts; caster: CasterTrace; confessions: Confession[] } | Refusal> {
+export async function printInPage(run: { options: Record<string, unknown>; created?: string; sharedWriter?: boolean; keepBlobs?: boolean }): Promise<{ base64: string; pages: number; words: number; warnings: unknown[]; deferred: Deferral[]; conformance: Conformance; archival: Archival | null; version: '1.7' | null; printMs: number; parts: InPageParts; caster: CasterTrace; confessions: Confession[]; appended: number } | Refusal> {
   try {
     const t0 = performance.now();
     // @ts-expect-error a URL the page resolves, not a module the checker can find. A literal on purpose: a computed `import()` is wrapped by `rewriteRelativeImportExtensions` in a helper the page does not have.
@@ -103,7 +118,7 @@ export async function printInPage(run: { options: Record<string, unknown>; creat
     for (let i = 0; i < bytes.length; i += 0x8000) binary += String.fromCharCode(...bytes.subarray(i, i + 0x8000));
     const base64 = btoa(binary);
     const t3 = performance.now();
-    return { base64, parts: { ready: ta - t0, settled: t1 - ta, caster: t2 - t1, encode: t3 - t2, page: t3 - t0 }, pages: printed.report.timing?.pages ?? 0, words: printed.report.timing?.words ?? 0, warnings: printed.report.warnings ?? [], deferred: printed.report.deferred ?? [], conformance: printed.report.conformance, archival: printed.report.archival ?? null, version: printed.report.version ?? null, printMs, confessions: printed.report.confessions ?? [], caster: { ms: printed.report.ms ?? {}, timing: printed.report.timing ?? null, fonts: (printed.report.emission?.faces ?? []).map((f: { id: string; ms?: unknown }) => ({ id: f.id, ms: f.ms ?? null })) } };
+    return { base64, parts: { ready: ta - t0, settled: t1 - ta, caster: t2 - t1, encode: t3 - t2, page: t3 - t0 }, pages: printed.report.timing?.pages ?? 0, words: printed.report.timing?.words ?? 0, warnings: printed.report.warnings ?? [], deferred: printed.report.deferred ?? [], conformance: printed.report.conformance, archival: printed.report.archival ?? null, version: printed.report.version ?? null, printMs, confessions: printed.report.confessions ?? [], appended: (printed.report.appended ?? []).reduce((n: number, a: { pages: number }) => n + a.pages, 0), caster: { ms: printed.report.ms ?? {}, timing: printed.report.timing ?? null, fonts: (printed.report.emission?.faces ?? []).map((f: { id: string; ms?: unknown }) => ({ id: f.id, ms: f.ms ?? null })) } };
   } catch (error) {
     return { refused: String((error as Error | undefined)?.message ?? error), at: 'print' };
   }

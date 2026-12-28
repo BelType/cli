@@ -12,27 +12,27 @@ Groups A, B, C and D share no file with each other and can run at the same time.
 
 Each test is written first and seen red.
 
-- [ ] `test/notices.test.ts`: a page with `bleed` and a contents line with `leader()`, printed under each printer: each sentence is printed once. `test/serve.test.ts`: the same document is logged, and `X-Beltype-Notices` gives the number, under each printer. `test/mail-merge.test.ts`: on the `kept` road the second customer has the same number as the first. *Today no line and no header.* **(E)**
-- [ ] The same file: a running footer `"Annex " counter(al)` over three pages, each opened by a heading that raises `al`, reads 0, 1, 2. *Today 0 on every page.* **(E)** Control, green before and after: a document with bullets, set in a face of its own, prints the same bytes.
-- [ ] `src/in-page.ts`, `src/run.ts`, `src/print.ts`, `src/main.ts`, `src/serve.ts`: the sheets rewritten before `prepare`, the two lists joined, the lines and the header. The bill specimen's `cut` in `Server-Timing` before and after, written in the changelog.
-- [ ] `test/check.test.ts`: a body of two pages and an appended form of one, the object given a width and a height, under `caster.writer=forme`. *Today page 3 fails on a tile at 45 %. After, two pages are compared, both pass, and a line says one page was not.* The same file with a third body page on the screen fails on the number of pages. The object with no size, same result. *Today the run stops with `Element is not attached to the DOM`.* **(E)**, if the cause is `settled()`.
-- [ ] `src/check.ts`, `src/in-page.ts`, `src/run.ts`, `src/print.ts`: the marked shots and the grafted pages left out. **Before the size rule**, which would otherwise fail every such document.
-- [ ] `test/check.test.ts`: an A4 screenshot against a PDF page 495 pt wide, and against one 695 pt wide from the same origin. *Today both pass the gate. After, both fail and the message holds the two sizes.* The existing test of the bled page stays green, and so does a page one pixel taller than its screenshot, which gets a case.
-- [ ] `src/check.ts`: the growth must be alike on four sides, the size within 1 px; `gate` names the sizes.
-- [ ] `test/small-rows.test.ts`: print a document with `check: true`, add an `<img>` whose file is missing, print again without it. *Today the PDF is gone and `check.json` still says every page passes. After, both are gone.* In the same test, a folder of that name with no `check.json` is left alone.
-- [ ] `src/print.ts`: remove the report beside the PDF.
-- [ ] `test/check.test.ts`, the run under Chromium: `result.words` is null. `test/serve.test.ts`: a print with `beltype.printer=chromium` answers 200 with `X-Beltype-Pages` and `X-Beltype-Notices`, and without the headers for words, warnings and deferrals. *Today those three read 0.*
-- [ ] `src/run.ts`, `src/print.ts`, `src/main.ts`, `src/serve.ts`: `words` and `deferred` may be null, and what is null is not printed.
-- [ ] `test/flags.test.ts`: `caster.standard=a-4` with `beltype.printer=chromium` is a `ValidationError` naming the flag. The first test of the file loses its Chromium half. `test/serve.test.ts`: the same request answers 400. *Today it answers 200.*
-- [ ] `src/flags.ts`, `src/main.ts`: the refusal in `parseFlagArgs`, with `--printer` passed through it.
-- [ ] A bad `cicero.*` flag, in `test/serve.test.ts` and `test/flags.test.ts`: `cicero.nope=1` answers 400 and is our `FlagError`. *Today it answers 500.* No code: the pin repairs it. **(E)**
-- [ ] `test/words.test.ts`: task 22 of Cicero's spec 005, the test alone, as `todo: 'next Cicero'`. `cutInPage` does not change yet. **(E)**
-- [ ] README: a print refused for a lost word, from the version that holds the new Cicero; the notices and their header, the appended pages not compared, the size rule, the PDF kept after a failed check, the headers left out and the flags refused under Chromium, the warm worker only under `caster.writer=forme`. CHANGELOG. `pnpm run check` and `pnpm test` green, with the cases marked (E) listed as `todo`.
+- [x] `test/notices.test.ts`: a page with `bleed` and a contents line with `leader()`, printed under each printer: each sentence is printed once. `test/serve.test.ts`: the same document is logged, and `X-Beltype-Notices` gives the number, under each printer. `test/mail-merge.test.ts`: on the `kept` road the second customer has the same number as the first. *Today no line and no header.* **(E)**
+- [x] The same file: a running footer `"Annex " counter(al)` over three pages, each opened by a heading that raises `al`, reads 0, 1, 2. *Today 0 on every page.* **(E)** Control, green before and after: a document with bullets, set in a face of its own, prints the same bytes.
+- [x] `src/in-page.ts`, `src/run.ts`, `src/print.ts`, `src/main.ts`, `src/serve.ts`: the sheets rewritten before `prepare`, the two lists joined, the lines and the header. The bill specimen's `cut` in `Server-Timing` before and after, written in the changelog.
+- [x] `test/check.test.ts`: a body of two pages and an appended form of one, the object given a width and a height, under `caster.writer=forme`. *Today page 3 fails on a tile at 45 %. After, two pages are compared, both pass, and a line says one page was not.* The same file with a third body page on the screen fails on the number of pages. The object with no size, same result. *Today the run stops with `Element is not attached to the DOM`.* **(E)**: the cause was not `settled()` but the box, which shrank by 0.19 px when its picture was drawn, and Cicero repaired it.
+- [x] `src/check.ts`, `src/in-page.ts`, `src/run.ts`, `src/print.ts`: the marked shots and the grafted pages left out. **Before the size rule**, which would otherwise fail every such document.
+- [x] `test/check.test.ts`: an A4 screenshot against a PDF page 495 pt wide, and against one 695 pt wide from the same origin. *Today both pass the gate. After, both fail and the message holds the two sizes.* The existing test of the bled page stays green, and so does a page one pixel taller than its screenshot, which gets a case.
+- [x] `src/check.ts`: the growth must be alike on four sides, the size within 1 px; `gate` names the sizes.
+- [x] `test/small-rows.test.ts`: print a document with `check: true`, add an `<img>` whose file is missing, print again without it. *Today the PDF is gone and `check.json` still says every page passes. After, both are gone.* In the same test, a folder of that name with no `check.json` is left alone.
+- [x] `src/print.ts`: remove the report beside the PDF.
+- [x] `test/check.test.ts`, the run under Chromium: `result.words` is null. `test/serve.test.ts`: a print with `beltype.printer=chromium` answers 200 with `X-Beltype-Pages` and `X-Beltype-Notices`, and without the headers for words, warnings and deferrals. *Today those three read 0.*
+- [x] `src/run.ts`, `src/print.ts`, `src/main.ts`, `src/serve.ts`: `words` and `deferred` may be null, and what is null is not printed.
+- [x] `test/flags.test.ts`: `caster.standard=a-4` with `beltype.printer=chromium` is a `ValidationError` naming the flag. The first test of the file loses its Chromium half. `test/serve.test.ts`: the same request answers 400. *Today it answers 200.*
+- [x] `src/flags.ts`, `src/main.ts`: the refusal in `parseFlagArgs`, with `--printer` passed through it.
+- [x] A bad `cicero.*` flag, in `test/serve.test.ts` and `test/flags.test.ts`: `cicero.nope=1` answers 400 and is our `FlagError`. *Today it answers 500.* No code: the pin repairs it. **(E)**
+- [x] `test/words.test.ts`: task 22 of Cicero's spec 005, the test alone, as `todo: 'next Cicero'`. `cutInPage` does not change yet. The doubt is given by a script in the document, since which documents earn one is Cicero's to test. **(E)**
+- [x] README: a print refused for a lost word, from the version that holds the new Cicero; the notices and their header, the appended pages not compared, the size rule, the PDF kept after a failed check, the headers left out and the flags refused under Chromium, the warm worker only under `caster.writer=forme`. CHANGELOG. `pnpm run check` and `pnpm test` green, with the cases marked (E) listed as `todo`.
 
 ## B. The trial
 
-- [ ] Add `scripts/trial.ts` and `scripts/trial-test.sh`. `sh scripts/trial-test.sh` prints six `ok`: every pin moved passes, the checkouts are untouched, a forgotten pin is refused, both versions are named, one old copy alone is refused, a dependant's failing checks stop the trial.
-- [ ] `CLAUDE.md`: one line on the trial, with the browser lock.
+- [x] Add `scripts/trial.ts` and `scripts/trial-test.sh`. `sh scripts/trial-test.sh` prints six `ok`: every pin moved passes, the checkouts are untouched, a forgotten pin is refused, both versions are named, one old copy alone is refused, a dependant's failing checks stop the trial.
+- [x] README, *Working on it*: the trial and its test.
 
 ## C. The other repositories *(each repository alone, all at once)*
 

@@ -125,6 +125,38 @@ test('a file name that climbs out is a 400, as is beltype.check', async () => {
   assert.equal(check.status, 400);
 });
 
+test('a flag of Caster\'s under Chromium\'s printer is a 400', async () => {
+  const res = await fetch(`${server.url}/print`, { method: 'POST', body: paperForm({ 'caster.standard': 'a-4', 'beltype.printer': 'chromium' }) });
+  assert.equal(res.status, 400);
+  assert.match(await res.text(), /caster\.standard/);
+});
+
+test('a misspelled flag of Cicero\'s is a 400', { todo: 'next Cicero' }, async () => {
+  assert.equal((await fetch(`${server.url}/print`, { method: 'POST', body: paperForm({ 'cicero.nope': '1' }) })).status, 400);
+});
+
+test('under Chromium\'s printer the headers for what was not counted are left out', async () => {
+  const res = await fetch(`${server.url}/print`, { method: 'POST', body: paperForm({ 'beltype.printer': 'chromium' }) });
+  assert.equal(res.status, 200, await res.clone().text());
+  assert.ok(Number(res.headers.get('x-beltype-pages')) >= 3);
+  assert.match(res.headers.get('x-beltype-notices') ?? '', /^\d+$/);
+  for (const name of ['words', 'warnings', 'deferred', 'standard']) assert.equal(res.headers.get(`x-beltype-${name}`), null, name);
+});
+
+for (const printer of ['caster', 'chromium']) {
+  test(`${printer}: what Cicero does not honour is logged and counted in a header`, { todo: 'next Cicero' }, async () => {
+    const form = paperForm({ 'beltype.printer': printer });
+    const html = fs.readFileSync(SAMPLE, 'utf8').replace(/<\/head>/i, '<style>@page { bleed: 3mm; }</style></head>');
+    form.set('index.html', new Blob([html]), 'index.html');
+    const from = log.length;
+    const res = await fetch(`${server.url}/print`, { method: 'POST', body: form });
+    assert.equal(res.status, 200, await res.clone().text());
+    const said = log.slice(from).filter((line) => line.startsWith('beltype serve: notice: '));
+    assert.equal(said.filter((line) => line.includes('bleed')).length, 1, JSON.stringify(said));
+    assert.equal(res.headers.get('x-beltype-notices'), String(said.length));
+  });
+}
+
 test('a body over maxUpload is a 413', async () => {
   const form = paperForm({});
   form.append('big.bin', new Blob([new Uint8Array(2 * 1024 * 1024)]), 'big.bin');

@@ -25,6 +25,9 @@ for (const printer of ['caster', 'chromium'] as const) {
     assert.equal(check.maxShare, MAX_SHARE);
     assert.ok(check.pages.every((p: { pass: boolean }) => p.pass), 'every page of the paper passes');
     assert.equal(check.screenPages, result.pages);
+    // Chromium's file is one Caster never saw: its words and its deferrals were not counted, and null says so.
+    if (printer === 'chromium') assert.deepEqual([result.words, result.deferred], [null, null]);
+    else assert.ok(result.words! > 0 && result.deferred === 0);
     assert.equal(check.pages.length, check.screenPages);
     for (const [i, p] of check.pages.entries()) {
       assert.ok(typeof p.share === 'number' && p.share >= 0 && p.share <= 1, `page ${i + 1} share ${p.share}`);
@@ -209,3 +212,63 @@ test('a confession never excuses the share: a blank page under a full-page confe
   assert.equal(r.pages[0]!.pass, false);
   assert.throws(() => gate(r, true), /check page 1 fails: \d+\.\d\d% differ, over 3\.5%/);
 });
+
+/** An A4 screenshot against a printed page `[x0 y0 x1 y1]` in points, both holding the same bar. */
+async function sized(box: [number, number, number, number], dir = scratch()) {
+  const { pngs } = pages(1);
+  const doc = new mupdf.PDFDocument();
+  doc.insertPage(-1, doc.addPage(box, 0, {}, '0.5 g 72 700 300 40 re f'));
+  const r = await checkPages(shots(pngs), doc.saveToBuffer('').asUint8Array().slice(), dir, 'caster');
+  return { r, dir };
+}
+
+test('a printed page of another size fails, and the message holds the two sizes', async () => {
+  for (const [width, px] of [[495, 660], [695, 927]] as const) {
+    const { r, dir } = await sized([0, 0, width, 841.89]);
+    assert.equal(r.pages[0]!.pass, false, `${width} pt wide`);
+    assert.throws(() => gate(r, true), (e: unknown) => e instanceof BuildError && e.message === `check page 1 fails: the print is ${px}x1123 and the screen 794x1123; ${dir}/diff-1.png`);
+    assert.doesNotThrow(() => gate(r, 'report'));
+  }
+});
+
+test('a page grown on one side only is another size, however much it holds of the screen', async () => {
+  const { r } = await sized([-31, 0, 595.28, 841.89]);
+  assert.equal(r.pages[0]!.pass, false);
+  assert.equal(r.pages[0]!.trimAt, undefined);
+});
+
+test('one pixel of rounding each way is the same size', async () => {
+  for (const box of [[0, 0, 595.28, 842.7], [0, 0, 596.1, 841.89]] as [number, number, number, number][]) {
+    const { r } = await sized(box);
+    assert.equal(r.pages[0]!.sameSize, false, 'the rasters differ by a pixel');
+    assert.doesNotThrow(() => gate(r, true));
+  }
+});
+
+test('the pages of an appended document are left out: the body is compared, its number too, and a line says how many were not', async () => {
+  const { pdf, pngs } = pages(5);
+  const preview = { png: painted(pngs[2]!, 0, 0, 794, 1122), kind: 'picture', appended: true } as Shot;
+  const r = await checkPages([...shots(pngs.slice(0, 2)), preview], pdf, scratch(), 'caster', [], 3);
+  assert.deepEqual([r.screenPages, r.printPages, r.pages.length, r.appended], [2, 2, 2, 3]);
+  assert.doesNotThrow(() => gate(r, true));
+  assert.ok(checkLines(r).includes('check: 3 pages of an appended document not compared'));
+  const short = await checkPages([...shots(pngs.slice(0, 3)), preview], pdf, scratch(), 'caster', [], 3);
+  assert.throws(() => gate(short, true), /check fails: the screen has 3 pages and the print 2/);
+});
+
+for (const [size, todo] of [['width="200" height="280"', undefined], ['', 'next Cicero']] as const) {
+  test(`--check passes a print with an appended form, the object ${size ? 'given a size' : 'with no size'}`, { ...(todo ? { todo } : {}) }, async () => {
+    const dir = fs.mkdtempSync(path.join(os.tmpdir(), 'beltype-appended-'));
+    fs.cpSync(path.join(path.dirname(SAMPLE), 'fonts'), path.join(dir, 'fonts'), { recursive: true });
+    const form = new mupdf.PDFDocument();
+    form.insertPage(-1, form.addPage([0, 0, 595.28, 841.89], 0, {}, '0.2 g 72 72 451 600 re f'));
+    fs.writeFileSync(path.join(dir, 'form.pdf'), form.saveToBuffer('').asUint8Array());
+    fs.writeFileSync(path.join(dir, 'doc.html'), `<!doctype html><html lang="en"><head><meta charset="utf-8"><title>T</title><style>
+@font-face { font-family: "Source Serif 4"; src: url("fonts/SourceSerif4-Variable.woff2") format("woff2"); font-weight: 200 900; }
+@page { size: A5; margin: 20mm; } body { font: 12pt/1.4 "Source Serif 4"; } h1, object { break-before: page; }
+</style></head><body><p>One.</p><h1>Two</h1><object type="application/pdf" data="form.pdf" data-print="append" ${size}><img alt="A form"></object></body></html>`);
+    const result = await print(path.join(dir, 'doc.html'), path.join(dir, 'doc.pdf'), { given: { caster: { writer: 'forme', standard: 'none' }, beltype: { check: true } } });
+    assert.deepEqual([result.check!.screenPages, result.check!.printPages, result.check!.appended], [2, 2, 1]);
+    assert.doesNotThrow(() => gate(result.check!, true));
+  });
+}

@@ -36,7 +36,8 @@ export type RunFlags = { caster: Record<string, unknown>; cicero: Record<string,
 /** What {@link printOnPage} asks beyond the flags. `reseat` is the served document to write into the page's existing document in place of a navigation, for a page kept between prints. `progress` is told each step as it starts and each lap as it ends, for a trace. */
 export type RunOptions = { created?: string; reseat?: string; sharedWriter?: boolean; keepBlobs?: boolean; measures?: boolean; resumeAt?: unknown; progress?: { step(name: string): void; lap(key: string): void; cicero?(measures: Measure[]): void } };
 
-export type Printed = { bytes: Buffer; pages: number; words: number; warnings: unknown[]; deferred: Deferral[]; conformance: Conformance | null; archival: Archival | null; version: '1.7' | null; caster: CasterTrace | null; cicero: Measure[]; screens: Shot[]; confessions: Confession[]; printMs?: number; parts?: PrintParts };
+/** What a print answers. `words` is null where Caster never saw the file, which is not a count of zero. `notices` is what Cicero could not honour, `sheetNotices` the part of it that belongs to the style sheets, and `appended` the pages at the end that are an appended document's own. */
+export type Printed = { bytes: Buffer; pages: number; words: number | null; notices: string[]; sheetNotices: string[]; appended: number; warnings: unknown[]; deferred: Deferral[]; conformance: Conformance | null; archival: Archival | null; version: '1.7' | null; caster: CasterTrace | null; cicero: Measure[]; screens: Shot[]; confessions: Confession[]; printMs?: number; parts?: PrintParts };
 
 /** Where Caster's print step went, in milliseconds: {@link InPageParts}' four, then `cross`, the `evaluate` call's time beyond the page's own (the call and the answer's base64 serialised, carried over the protocol and parsed), and `decode`, the base64 back to bytes in node. */
 export type PrintParts = { ready: number; settled: number; caster: number; encode: number; cross: number; decode: number };
@@ -59,6 +60,9 @@ export function servedHtml(html: string): string {
 
 /** One deferral as a line of its own after the run, so a print that approximated or dropped something says so (codeberg.org/BelType/cli issue 1). */
 export const deferralLine = (d: Deferral): string => `deferred: ${d.path}: ${d.feature}, painted as ${d.paintedAs}`;
+
+/** One thing the document's CSS asks for and the pages do not do, in Cicero's sentence. */
+export const noticeLine = (sentence: string): string => `notice: ${sentence}`;
 
 /** `fragment` at the top of the document's `<head>`, ahead of the author's own sheets and scripts. */
 export function spliceHead(html: string, fragment: string): string {
@@ -138,6 +142,7 @@ export async function cutAndPrint(page: Page, missing: Set<string>, flags: RunFl
   const measures = 'refused' in cut ? [] : cut.measures;
   progress?.cicero?.(measures);
   if ('refused' in cut || missing.size) throw refusal(missing, 'refused' in cut ? cut : null);
+  const { notices, sheetNotices } = cut;
   let screens: Shot[] = [];
   if (flags.beltype.check) {
     progress?.step('check');
@@ -149,7 +154,7 @@ export async function cutAndPrint(page: Page, missing: Set<string>, flags: RunFl
     const sheet = chromiumSheet(await page.evaluate(pageSizesInPage));
     await page.evaluate(chromiumSheetInPage, sheet);
     const bytes = await page.pdf({ preferCSSPageSize: true, printBackground: true });
-    return { bytes, pages: await page.locator('beltype-page').count(), words: 0, warnings: [], deferred: [], conformance: null, archival: null, version: null, caster: null, cicero: measures, screens, confessions: [] };
+    return { bytes, pages: await page.locator('beltype-page').count(), words: null, notices, sheetNotices, appended: 0, warnings: [], deferred: [], conformance: null, archival: null, version: null, caster: null, cicero: measures, screens, confessions: [] };
   }
   const sent = performance.now();
   const printed = await page.evaluate(printInPage, { options: flags.caster, ...(o.created !== undefined ? { created: o.created } : {}), ...(o.sharedWriter ? { sharedWriter: true } : {}), ...(o.keepBlobs ? { keepBlobs: true } : {}) });
@@ -157,7 +162,7 @@ export async function cutAndPrint(page: Page, missing: Set<string>, flags: RunFl
   if ('refused' in printed) throw refusal(missing, printed);
   const bytes = Buffer.from(printed.base64, 'base64');
   const { page: inPage, ...parts } = printed.parts;
-  return { bytes, pages: printed.pages, words: printed.words, warnings: printed.warnings, deferred: printed.deferred, conformance: printed.conformance, archival: printed.archival, version: printed.version, caster: printed.caster, cicero: measures, screens, confessions: printed.confessions, printMs: printed.printMs, parts: { ...parts, cross: back - sent - inPage, decode: performance.now() - back } };
+  return { bytes, pages: printed.pages, words: printed.words, notices, sheetNotices, appended: printed.appended, warnings: printed.warnings, deferred: printed.deferred, conformance: printed.conformance, archival: printed.archival, version: printed.version, caster: printed.caster, cicero: measures, screens, confessions: printed.confessions, printMs: printed.printMs, parts: { ...parts, cross: back - sent - inPage, decode: performance.now() - back } };
 }
 
 /** The run's refusal: what it could not answer comes first, because a missing file's name says more than the step it broke. */

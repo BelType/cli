@@ -23,7 +23,7 @@ import { chromium, type Browser, type BrowserContext, type Page } from 'playwrig
 import { ciceroFlags } from '@beltype/cicero/flags';
 import { BuildError, ValidationError, FlagError } from '@beltype/common/errors';
 import { cliFlags, createdFromEnv, parseFlagArgs, type Given } from './flags.ts';
-import { ARGS, ORIGIN, VIEWPORT, documentAssets, servedHtml, routeCompanions, routeDocument, printOnPage, cutAndPrint, refusal, deferralLine, standardOf, type Assets, type Printed } from './run.ts';
+import { ARGS, ORIGIN, VIEWPORT, documentAssets, servedHtml, routeCompanions, routeDocument, printOnPage, cutAndPrint, refusal, deferralLine, noticeLine, standardOf, type Assets, type Printed } from './run.ts';
 import { keepMergeInPage, reseatInPage, seatMergeInPage, type Archival, type Conformance, type Refusal } from './in-page.ts';
 import type { MergeData } from './merge-tab.ts';
 
@@ -134,6 +134,8 @@ export async function serve(options: ServeOptions): Promise<{ url: string; close
     let kept: Page | null = null;
     /** The template whose merge the kept page shows, or null when it shows anything else. */
     let seated: string | null = null;
+    /** What Cicero could not honour in the seated template's style sheets, which a later customer's run does not judge again. */
+    let seatedNotices: string[] = [];
     /** The SHA-256 of the bytes the kept page was served at each font address: Chromium keeps the first face it measured for a URL, so other bytes at a known address need a fresh page. */
     const fontSeen = new Map<string, string>();
     let reseats = 0;
@@ -266,6 +268,8 @@ export async function serve(options: ServeOptions): Promise<{ url: string; close
         lapped.end('merge');
         const printed = await cutAndPrint(page, mine, flags, { sharedWriter: true, keepBlobs, resumeAt, progress: { step: lapped.start, lap: lapped.end }, ...(created !== undefined ? { created } : {}) });
         lapped.end('print');
+        if (trace.road === 'merge kept') printed.notices = [...new Set([...seatedNotices, ...printed.notices])];
+        else seatedNotices = printed.sheetNotices;
         if (mine.size) throw refusal(mine, null);
         if (fresh) { lapped.start('close'); await closePage(page); lapped.end('close'); }
         return printed;
@@ -480,8 +484,9 @@ export async function serve(options: ServeOptions): Promise<{ url: string; close
       const { bytes, printed, trace, asked, began, worker } = await (merge ? printMerge(merge[1]!, req) : print(req));
       for (const warning of printed.warnings) log(`beltype serve: warning: ${typeof warning === 'string' ? warning : JSON.stringify(warning)}`);
       for (const deferral of printed.deferred) log(`beltype serve: ${deferralLine(deferral)}`);
+      for (const sentence of printed.notices) log(`beltype serve: ${noticeLine(sentence)}`);
       const timing = serverTiming(trace, printed, { read: asked - arrived, queue: began - asked, total: performance.now() - arrived, ...(worker !== undefined ? { worker } : {}) });
-      send(200, 'application/pdf', bytes, { 'server-timing': timing, 'x-beltype-pages': printed.pages, 'x-beltype-words': printed.words, 'x-beltype-warnings': printed.warnings.length, 'x-beltype-deferred': printed.deferred.length, ...standardHeader(printed.conformance, printed.archival, printed.version) });
+      send(200, 'application/pdf', bytes, { 'server-timing': timing, 'x-beltype-pages': printed.pages, 'x-beltype-notices': printed.notices.length, ...(printed.words === null ? {} : { 'x-beltype-words': printed.words, 'x-beltype-warnings': printed.warnings.length, 'x-beltype-deferred': printed.deferred.length }), ...standardHeader(printed.conformance, printed.archival, printed.version) });
     } catch (error) {
       const message = error instanceof Error ? error.message : String(error);
       const status = error instanceof HttpError ? error.status : error instanceof BuildError ? 422 : error instanceof ValidationError || error instanceof FlagError ? 400 : 500;

@@ -28,7 +28,7 @@ export const TILE = 24;
  * What a presented page holds, as far as the tile gate cares: `picture` where anything on it is drawn rather than set (an image, a canvas, an SVG, a background image, a blend, a filter, a shadow, an opacity under 1), else `text`.
  *
  * @remarks
- * Caster's acceptance suite reads one tile floor for every page and masks the known defects instead, so it has no classification to reuse; this one is read off the presented page by {@link kindInPage}.
+ * Caster's acceptance suite reads one tile floor for every page and masks the known defects instead, so it has no classification to reuse; this one is read off the presented page by {@link holdsInPage}.
  */
 export type PageKind = 'text' | 'picture';
 
@@ -48,13 +48,13 @@ export type Confession = { page: number; kind: string; rect: { x: number; y: num
 /** A tile over its floor that a confession excused, and which. */
 export type ExcusedTile = { x: number; y: number; share: number; kind: string; element: string };
 
-/** One presented page: its screenshot and what it holds. */
-export type Shot = { png: Uint8Array; kind: PageKind };
+/** One presented page: its screenshot and what it holds. `appended` marks the preview of an appended document, whose own pages are in the file in its place. */
+export type Shot = { png: Uint8Array; kind: PageKind; appended?: boolean };
 
-/** One page of the report; `tile` is the worst tile no confession excused, `excused` the tiles over the floor that one did; `pass` is the share at or under {@link MAX_SHARE} and `tile` at or under its kind's floor in {@link TILE_FLOORS}; `trimAt` is where the presented page was found in a print larger than it. */
-export type CheckPage = { page: number; share: number; tile: { share: number; x: number; y: number }; excused: ExcusedTile[]; kind: PageKind; pass: boolean; sameSize: boolean; screen: { width: number; height: number }; print: { width: number; height: number }; trimAt?: { x: number; y: number } };
-/** The report; `threshold` is the pixel's channel tolerance (`compare.ts`), `maxShare` the page's, `confessions` what the printer's report confessed, as read. */
-export type CheckResult = { dir: string; printer: string; threshold: number; maxShare: number; confessions: Confession[]; screenPages: number; printPages: number; unmatched: number; mean: number; pages: CheckPage[] };
+/** One page of the report; `tile` is the worst tile no confession excused, `excused` the tiles over the floor that one did; `pass` is `fits`, the share at or under {@link MAX_SHARE} and `tile` at or under its kind's floor in {@link TILE_FLOORS}; `fits` is a printed page of the presented page's size, to a pixel each way, once a trim is cut from it; `sameSize` is equal to the pixel; `trimAt` is where the presented page was found in a print larger than it. */
+export type CheckPage = { page: number; share: number; tile: { share: number; x: number; y: number }; excused: ExcusedTile[]; kind: PageKind; pass: boolean; fits: boolean; sameSize: boolean; screen: { width: number; height: number }; print: { width: number; height: number }; trimAt?: { x: number; y: number } };
+/** The report; `threshold` is the pixel's channel tolerance (`compare.ts`), `maxShare` the page's, `confessions` what the printer's report confessed, as read; `appended` how many pages of the file are an appended document's own, which nothing here compares or counts. */
+export type CheckResult = { dir: string; printer: string; threshold: number; maxShare: number; confessions: Confession[]; screenPages: number; printPages: number; appended: number; unmatched: number; mean: number; pages: CheckPage[] };
 
 /**
  * Refuse `--check` before the run spends anything, when mupdf is not installed.
@@ -70,29 +70,31 @@ export async function requireMupdf(load: () => Promise<unknown> = () => import('
   }
 }
 
-/** Whether a presented page holds anything drawn rather than set; runs in the page, so it closes over nothing. Cicero assigns the document's own elements to the page's slots by hand, so a slot is followed to what it holds, and a shadow root into its tree. */
-export function kindInPage(page: Element): PageKind {
+/** What a presented page holds: anything drawn rather than set, and an appended document's preview. Runs in the page, so it closes over nothing. Cicero assigns the document's own elements to the page's slots by hand, so a slot is followed to what it holds, and a shadow root into its tree. */
+export function holdsInPage(page: Element): { kind: PageKind; appended: boolean } {
   const drawn = new Set(['IMG', 'CANVAS', 'VIDEO', 'SVG', 'IFRAME', 'OBJECT', 'EMBED', 'PICTURE']);
   const stack: Element[] = [page];
+  let kind: PageKind = 'text';
+  let appended = false;
   while (stack.length) {
     const el = stack.pop()!;
     if (el !== page) {
-      if (drawn.has(el.tagName.toUpperCase())) return 'picture';
+      if (el.matches('object[data-print="append"]')) appended = true;
       const s = getComputedStyle(el);
-      if (s.backgroundImage !== 'none' || s.mixBlendMode !== 'normal' || s.filter !== 'none' || s.boxShadow !== 'none' || Number(s.opacity) < 1) return 'picture';
+      if (drawn.has(el.tagName.toUpperCase()) || s.backgroundImage !== 'none' || s.mixBlendMode !== 'normal' || s.filter !== 'none' || s.boxShadow !== 'none' || Number(s.opacity) < 1) kind = 'picture';
     }
     stack.push(...el.children);
     if (el.shadowRoot) stack.push(...el.shadowRoot.children);
     if (el instanceof HTMLSlotElement) stack.push(...el.assignedElements());
   }
-  return 'text';
+  return { kind, appended };
 }
 
 /** Each `beltype-page` clipped to its page box, and what it holds. Playwright's locators pierce the root's open shadow tree. */
 export async function screenshotPages(page: Page): Promise<Shot[]> {
   const pages = await page.locator('beltype-page').all();
   const shots: Shot[] = [];
-  for (const p of pages) shots.push({ png: await p.screenshot({ type: 'png' }), kind: await p.evaluate(kindInPage) });
+  for (const p of pages) shots.push({ png: await p.screenshot({ type: 'png' }), ...(await p.evaluate(holdsInPage)) });
   return shots;
 }
 
@@ -114,19 +116,26 @@ async function rasterOfPng(png: Uint8Array): Promise<Raster> {
  * Rasterise `pdf`, diff it page by page against `shots`, and write the evidence into `dir`.
  *
  * @remarks
- * A printed page larger than its screenshot (a bleed and print marks grow Caster's media round the page) is cropped to the presented page before the diff: its bottom-left corner is the page's user-space origin (`rasterize`), so the window is the screenshot's size with its bottom edge there. `print-N.png` stays the whole printed page.
+ * A printed page larger than its screenshot (a bleed and print marks grow Caster's media round the page) is cropped to the presented page before the diff: its bottom-left corner is the page's user-space origin (`rasterize`), so the window is the screenshot's size with its bottom edge there. It is cropped only where it grew alike on its four sides, which is how Caster grows a page; one wider on one side is a page of another size, and fails. `print-N.png` stays the whole printed page.
+ *
+ * The last `appended` pages of the file are an appended document's own: the screen shows its preview, which is another picture, so those pages and the shots marked as previews are left out, and the rest is compared, its number included.
  *
  * A tile over its floor is excused where the printer confessed a region over it: each confessed `rect`, grown by the one pixel of slip the diff allows, covers pixels of the screenshot, and a tile is excused when the share of its pixels outside every cover that still differ, counted against what lies outside (at least a quarter of a tile, as at an edge), is at or under the floor. A tile wholly inside a cover is excused; one straddling a cover's edge is excused only when its outside part, on its own, would pass. The tile names the confession that covers most of it. The share is never excused: a confessed region cannot stand for a lost page.
  */
-export async function checkPages(shots: readonly Shot[], pdf: Uint8Array, dir: string, printer: string, confessions: readonly Confession[] = []): Promise<CheckResult> {
+export async function checkPages(presented: readonly Shot[], pdf: Uint8Array, dir: string, printer: string, confessions: readonly Confession[] = [], appended = 0): Promise<CheckResult> {
   const { rasterize, diffPages, crop, THRESHOLD } = await import('./compare.ts');
-  const printed = rasterize(pdf);
+  const file = rasterize(pdf);
+  const body = file.pages.length - appended;
+  const printed = { pages: file.pages.slice(0, body), pngs: file.pngs.slice(0, body), origins: file.origins.slice(0, body) };
+  const shots = appended ? presented.filter((s) => !s.appended) : presented;
   const screen = await Promise.all(shots.map((s) => rasterOfPng(s.png)));
   const trims = printed.pages.map((p, i) => {
     const s = screen[i];
     // a page at a fractional height prints one pixel taller than its screenshot, which the slip covers; only a page grown past that is cropped
     if (!s || (p.width <= s.width + 1 && p.height <= s.height + 1)) return undefined;
     const o = printed.origins[i]!;
+    const growth = [o.x, p.width - s.width - o.x, o.y - s.height, p.height - o.y];
+    if (Math.max(...growth) - Math.min(...growth) > 2) return undefined;
     return { x: Math.round(o.x), y: Math.round(o.y) - s.height };
   });
   const aligned = printed.pages.map((p, i) => (trims[i] ? crop(p, trims[i].x, trims[i].y, screen[i]!.width, screen[i]!.height) : p));
@@ -149,6 +158,7 @@ export async function checkPages(shots: readonly Shot[], pdf: Uint8Array, dir: s
     const kind = shots[i]!.kind;
     const floor = TILE_FLOORS[kind];
     const trimAt = trims[i];
+    const fits = Math.abs(aligned[i]!.width - screen[i]!.width) <= 1 && Math.abs(aligned[i]!.height - screen[i]!.height) <= 1;
     const excused: ExcusedTile[] = [];
     let tile = { share: 0, x: 0, y: 0 };
     for (const t of d.tiles) {
@@ -157,14 +167,14 @@ export async function checkPages(shots: readonly Shot[], pdf: Uint8Array, dir: s
       if (t.share > floor && by && t.outside <= floor) excused.push({ x: t.x, y: t.y, share: t.share, kind: by.c.kind, element: by.c.element });
       else if (t.share > tile.share) tile = { share: t.share, x: t.x, y: t.y };
     }
-    return { page: n, share: d.share, tile, excused, kind, pass: d.share <= MAX_SHARE && tile.share <= floor, sameSize: d.sameSize, screen: { width: screen[i]!.width, height: screen[i]!.height }, print: { width: printed.pages[i]!.width, height: printed.pages[i]!.height }, ...(trimAt ? { trimAt } : {}) };
+    return { page: n, share: d.share, tile, excused, kind, pass: fits && d.share <= MAX_SHARE && tile.share <= floor, fits, sameSize: d.sameSize, screen: { width: screen[i]!.width, height: screen[i]!.height }, print: { width: printed.pages[i]!.width, height: printed.pages[i]!.height }, ...(trimAt ? { trimAt } : {}) };
   });
-  const result: CheckResult = { dir, printer, threshold: THRESHOLD, maxShare: MAX_SHARE, confessions: [...confessions], screenPages: shots.length, printPages: printed.pages.length, unmatched: diff.unmatched, mean: diff.mean, pages };
+  const result: CheckResult = { dir, printer, threshold: THRESHOLD, maxShare: MAX_SHARE, confessions: [...confessions], screenPages: shots.length, printPages: printed.pages.length, appended, unmatched: diff.unmatched, mean: diff.mean, pages };
   fs.writeFileSync(path.join(dir, 'check.json'), JSON.stringify(result, null, 2));
   return result;
 }
 
-/** One line a page, and the mean. */
+/** One line a page, one for what was not compared, and the mean. */
 export function checkLines(r: CheckResult): string[] {
   return [
     ...r.pages.map((p) => {
@@ -172,6 +182,7 @@ export function checkLines(r: CheckResult): string[] {
       const tile = worst && worst.share > p.tile.share ? `worst tile ${(worst.share * 100).toFixed(0)}% at (${worst.x}, ${worst.y}) excused by ${worst.kind} on ${worst.element}` : `worst tile ${(p.tile.share * 100).toFixed(1)}% at (${p.tile.x}, ${p.tile.y})`;
       return `check page ${p.page}: ${(p.share * 100).toFixed(2)}% differ, ${tile}; a ${p.kind} page${p.sameSize ? '' : ` (sizes differ: screen ${p.screen.width}x${p.screen.height}, print ${p.print.width}x${p.print.height})`}`;
     }),
+    ...(r.appended ? [`check: ${r.appended} ${r.appended > 1 ? 'pages' : 'page'} of an appended document not compared`] : []),
     `check mean: ${(r.mean * 100).toFixed(2)}% over ${r.pages.length} pages${r.unmatched ? `; ${r.unmatched} page(s) unmatched (screen ${r.screenPages}, print ${r.printPages})` : ''}; ${r.dir}`
   ];
 }
@@ -179,12 +190,12 @@ export function checkLines(r: CheckResult): string[] {
 /**
  * Fail the run on what the report found, under `--check`; under `--check=report`, nothing.
  *
- * @throws {BuildError} one line a failing page, naming its share where that is over {@link MAX_SHARE}, else its worst tile and the floor of its kind, and its diff picture; and one where the page counts differ.
+ * @throws {BuildError} one line a failing page, naming the two sizes where they are not one, else its share where that is over {@link MAX_SHARE}, else its worst tile and the floor of its kind, and its diff picture; and one where the page counts differ.
  */
 export function gate(r: CheckResult, mode: true | 'report'): void {
   if (mode === 'report') return;
   const lines = r.pages.filter((p) => !p.pass).map((p) => {
-    const why = p.share > r.maxShare ? `${(p.share * 100).toFixed(2)}% differ, over ${(r.maxShare * 100).toFixed(1)}%${p.sameSize ? '' : ' (sizes differ)'}` : `tile at (${p.tile.x}, ${p.tile.y}) differs ${(p.tile.share * 100).toFixed(0)}%, over the ${(TILE_FLOORS[p.kind] * 100).toFixed(0)}% floor for a ${p.kind} page`;
+    const why = !p.fits ? `the print is ${p.print.width}x${p.print.height} and the screen ${p.screen.width}x${p.screen.height}` : p.share > r.maxShare ? `${(p.share * 100).toFixed(2)}% differ, over ${(r.maxShare * 100).toFixed(1)}%${p.sameSize ? '' : ' (sizes differ)'}` : `tile at (${p.tile.x}, ${p.tile.y}) differs ${(p.tile.share * 100).toFixed(0)}%, over the ${(TILE_FLOORS[p.kind] * 100).toFixed(0)}% floor for a ${p.kind} page`;
     return `check page ${p.page} fails: ${why}; ${path.join(r.dir, `diff-${p.page}.png`)}`;
   });
   if (r.screenPages !== r.printPages) lines.push(`check fails: the screen has ${r.screenPages} pages and the print ${r.printPages}; ${r.dir}`);
