@@ -25,8 +25,8 @@ test('a flag of Caster\'s under Chromium\'s printer, which never runs Caster, is
   }
 });
 
-// Cicero 0.1.17 brings its own copy of common, whose `FlagError` is not ours; the pin repairs it.
-test('a misspelled flag of Cicero\'s is our FlagError', { todo: 'next Cicero' }, async () => {
+// Cicero 0.1.17 brought its own copy of common, whose `FlagError` is not ours: the server answered 500.
+test('a misspelled flag of Cicero\'s is our FlagError', async () => {
   await assert.rejects(() => parseFlagArgs(['cicero.nope=1']), (e: unknown) => e instanceof FlagError && /unknown option 'nope'/.test(e.message));
 });
 

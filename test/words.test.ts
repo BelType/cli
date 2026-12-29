@@ -1,4 +1,4 @@
-// A document whose pages lose, cut or repeat a word is not printed: the command line asks Cicero's `words()` and refuses with its sentences (specs/001-reports-and-train, requirement 11a; Cicero's spec 005). Where the count cannot tell, the print goes on and says so. Each case needs the Cicero after 0.1.17.
+// A document whose pages lose, cut or repeat a word is not printed: the command line asks Cicero's `words()` and refuses with its sentences (specs/001-reports-and-train, requirement 11a; Cicero's spec 005). Where the count cannot tell, the print goes on and says so.
 
 import { test, before, after } from 'node:test';
 import assert from 'node:assert/strict';
@@ -45,13 +45,13 @@ for (const printer of ['caster', 'chromium']) {
     return { output: path.join(dir, 'doc.pdf'), run: () => print(path.join(dir, 'doc.html'), path.join(dir, 'doc.pdf'), { given: { beltype: { printer } } }) };
   };
 
-  test(`${printer}: a page that loses a word is not printed, and the refusal names the word`, { todo: 'next Cicero' }, async () => {
+  test(`${printer}: a page that loses a word is not printed, and the refusal names the word`, async () => {
     const { output, run } = onDisk(page(LOST));
     await assert.rejects(run(), { name: 'BuildError', message: /t5/ });
     assert.ok(!fs.existsSync(output), 'no file is written');
   });
 
-  test(`${printer}: a word the count cannot be sure of is named in a notice, and the print goes on`, { todo: 'next Cicero' }, async (t) => {
+  test(`${printer}: a word the count cannot be sure of is named in a notice, and the print goes on`, async (t) => {
     const lines: string[] = [];
     t.mock.method(console, 'warn', (line: unknown) => { lines.push(String(line)); });
     const { output, run } = onDisk(page(DOUBT));
@@ -60,7 +60,7 @@ for (const printer of ['caster', 'chromium']) {
     assert.equal(lines.filter((line) => /^notice: 1 word may be missing/.test(line) && line.includes('t17')).length, 1, JSON.stringify(lines));
   });
 
-  test(`${printer}: the server refuses the lost word with 422, and counts the doubtful one`, { todo: 'next Cicero' }, async () => {
+  test(`${printer}: the server refuses the lost word with 422, and counts the doubtful one`, async () => {
     const lost = await fetch(`${server.url}/print`, { method: 'POST', body: form(page(LOST), printer) });
     assert.equal(lost.status, 422);
     assert.match(await lost.text(), /t5/);
@@ -70,7 +70,7 @@ for (const printer of ['caster', 'chromium']) {
   });
 }
 
-test('a mail merge refuses the customer whose page loses a word', { todo: 'next Cicero' }, async () => {
+test('a mail merge refuses the customer whose page loses a word', async () => {
   const made = await fetch(`${server.url}/templates`, { method: 'POST', body: form(page(LOST, DATA).replace('<body>', '<body itemscope itemid="#doc">'), 'caster') });
   assert.equal(made.status, 201, await made.clone().text());
   const { template } = await made.json() as { template: string };

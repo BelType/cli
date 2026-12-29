@@ -23,6 +23,8 @@ beltype print paper/index.html --flag caster.shaper=fontkit --flag cicero.compos
 - `--no-sandbox`: launch Chromium without its sandbox. By default it runs in it; a container that runs as root needs this, since Chromium will not start sandboxed as root. Give the container a user of its own instead where you can.
 - `SOURCE_DATE_EPOCH=<seconds>` (an environment variable, not a flag): the moment the file says it was made, whole seconds since 1970 as the reproducible-builds convention has it. Set, the file's `/CreationDate` and `/ModDate` are that instant and the same document printed twice gives the same bytes; unset, they are the wall clock.
 
+**A document whose pages lose a word is not printed**, under either printer. Cicero counts the words of the pages it made: one that is whole on no page, or on more than one, is named, and the run exits 1 with no file (`422` from the server). Every word a reader would see if the page had no foot and no right edge must be whole on a page. A box that clips a word means that the author wanted it left out. Where the count cannot tell, a `notice:` names the word and the print goes on.
+
 What the document's CSS asks for and the pages do not do is said once, in a line that begins `notice:`, under either printer, and the print goes on.
 
 The document is plain HTML, CSS and the files beside it. The run answers every request from the document's folder, on a made-up `.invalid` address, and refuses anything else by name: a document that asks for a file it does not have, or for anything on a network, prints nothing. Fonts must be declared with `@font-face` and their files, because Caster embeds every face it draws.
@@ -79,7 +81,7 @@ Node 22.1 or later (the executable turns on Node's compile cache, which 22.1 add
 npx playwright-core@1.63.0 install chromium-headless-shell
 ```
 
-The companions come from npm, pinned exactly: `@beltype/cicero` 0.1.17, `@beltype/caster` 0.2.16 and `@beltype/common` 0.1.3.
+The companions come from npm, pinned exactly: `@beltype/cicero` 0.1.18, `@beltype/caster` 0.2.17 and `@beltype/common` 0.1.3.
 
 The package is a binary, not a module: it has no `exports` map and ships no typings, so `import '@beltype/cli'` is not a supported road until a consumer asks for one.
 
