@@ -9,11 +9,11 @@ importers:
   .:
     dependencies:
       '@beltype/caster':
-        specifier: 0.2.16
-        version: 0.2.16
+        specifier: 0.2.17
+        version: 0.2.17
       '@beltype/cicero':
-        specifier: 0.1.17
-        version: 0.1.17
+        specifier: 0.1.18
+        version: 0.1.18
       '@beltype/common':
         specifier: 0.1.3
         version: 0.1.3
@@ -48,16 +48,12 @@ packages:
   '@acemir/cssom@0.9.32':
     resolution: {integrity: sha512-OijrAUu7rrJhSIoHNg6LMPS5e344nwUHA+1EFYYjrh64D+GmytUsfBQjci45TjT+rd5Spsp8B5xsZDT+TgyXXQ==}
 
-  '@beltype/caster@0.2.16':
-    resolution: {integrity: sha512-WBror/HbpIRy4JdhgUpOuIKaut3IrPbXVOOVJ4el5Sa2YP8IWxyb3sRb1gV9kDM5OvKsEMP85bX0KkiPC62QnA==}
+  '@beltype/caster@0.2.17':
+    resolution: {integrity: sha512-Qkb+vlWw6pFzvOynAQ9HWVOPqCbk0Qlog9k+uZQ51xdL+CAT2WgHFYGpArmVkleaHRT070yDvKHZJpYmtZmStA==}
     engines: {node: '>=22'}
 
-  '@beltype/cicero@0.1.17':
-    resolution: {integrity: sha512-HVXi2EjHWDCTSfLsi7D5n2VviyaH6BjKvjgpe57FbjlBB897diaGR857i+JT3N4y762WDQR+fdclJpzfmK7aWg==}
-    engines: {node: '>=22'}
-
-  '@beltype/common@0.1.2':
-    resolution: {integrity: sha512-F/2kwZq4kd17TFMQCdl2El4k5QPnrghFwy8dJCUgVQLDr6Z0VkuZICslfnz2ZthMhBHqbaZFYIrSkG142V7PVw==}
+  '@beltype/cicero@0.1.18':
+    resolution: {integrity: sha512-Aye7sULYrhpycS045dgW64DRJ+xWlFcaTO7zICezr8AOOTYBajNIO4YzwsnJHijd6+vwvu81MUS+SRdZeXfc9w==}
     engines: {node: '>=22'}
 
   '@beltype/common@0.1.3':
@@ -578,17 +574,15 @@ snapshots:
 
   '@acemir/cssom@0.9.32': {}
 
-  '@beltype/caster@0.2.16':
+  '@beltype/caster@0.2.17':
     dependencies:
       '@beltype/common': 0.1.3
 
-  '@beltype/cicero@0.1.17':
+  '@beltype/cicero@0.1.18':
     dependencies:
-      '@beltype/common': 0.1.2
+      '@beltype/common': 0.1.3
       css-tree: 3.2.1
       pdfjs-dist: 6.2.108
-
-  '@beltype/common@0.1.2': {}
 
   '@beltype/common@0.1.3': {}
 
