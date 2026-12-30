@@ -9,8 +9,8 @@ importers:
   .:
     dependencies:
       '@beltype/caster':
-        specifier: 0.2.17
-        version: 0.2.17
+        specifier: 0.2.18
+        version: 0.2.18
       '@beltype/cicero':
         specifier: 0.1.18
         version: 0.1.18
@@ -48,8 +48,8 @@ packages:
   '@acemir/cssom@0.9.32':
     resolution: {integrity: sha512-OijrAUu7rrJhSIoHNg6LMPS5e344nwUHA+1EFYYjrh64D+GmytUsfBQjci45TjT+rd5Spsp8B5xsZDT+TgyXXQ==}
 
-  '@beltype/caster@0.2.17':
-    resolution: {integrity: sha512-Qkb+vlWw6pFzvOynAQ9HWVOPqCbk0Qlog9k+uZQ51xdL+CAT2WgHFYGpArmVkleaHRT070yDvKHZJpYmtZmStA==}
+  '@beltype/caster@0.2.18':
+    resolution: {integrity: sha512-+faXOlxHfN/90TO9llyKpb23EoFkHCZGIfJEas29JTJZdIFIEdrl16x2gQJ++EajDhxHGfdpNK9eCHRAoaWNUg==}
     engines: {node: '>=22'}
 
   '@beltype/cicero@0.1.18':
@@ -574,7 +574,7 @@ snapshots:
 
   '@acemir/cssom@0.9.32': {}
 
-  '@beltype/caster@0.2.17':
+  '@beltype/caster@0.2.18':
     dependencies:
       '@beltype/common': 0.1.3
 

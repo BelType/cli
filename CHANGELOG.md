@@ -1,5 +1,13 @@
 # Changelog
 
+## 0.1.21 — 2026-12-30
+
+- **Bullets are on the page under `--printer chromium`.** Every disc, circle and square was missing there since Caster began to draw them itself: Caster prepares the page before either printer prints it, and only its own knew what to draw in the marker's place.
+- **A closed `<details>` prints its summary and nothing else, and a `<summary>` has its triangle** under Caster. Its content was refused, or printed over the text that follows.
+- **`text-overflow: ellipsis` draws its ellipsis** under Caster, where the line was cut and nothing said so.
+- **Words beside blocks are read and copied where they stand** under Caster, and a table cell that holds both prints, where it was refused. The page looks as it did.
+- Pin: Caster 0.2.18, whose changelog has the rest.
+
 ## 0.1.20 — 2026-12-29
 
 - **Read this first: a document whose pages lose, cut or repeat a word is refused by name**, under both printers, with exit code 1 and no file, or `422` from the server. Cicero counts its own words and the command line asks it. Such a document printed under Chromium's printer, which reported success, and under Caster where Caster did not see the loss: a total that runs off the side of the paper, a wide table, a long line in a box that scrolls sideways.
